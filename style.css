@@ -292,6 +292,15 @@ svg.geo-flag {
 }
 .eng-reset:hover { background: rgba(255, 255, 255, 0.25); }
 
+/* Сенсорные кнопки «🇬🇧 Английский» и географии: мгновенный отклик
+   (без задержки 300 мс) и без выделения текста при двойных тапах */
+.eng-letter, .eng-say, .eng-mode, .eng-reset, .geo-opts .opt {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.eng-answer { cursor: pointer; }
+
 #storyFilters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .story-filter {
   padding: 7px 13px; border: none; border-radius: 999px; cursor: pointer;

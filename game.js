@@ -3623,6 +3623,11 @@ function setLocation(loc) {
     controls.minDistance = 4;
     controls.maxDistance = 15;
   }
+  // Нижняя панель: в парке кнопка «Выгул» превращается в «Домой»
+  const walkBtn = document.querySelector('.abtn[data-action="walk"]');
+  if (walkBtn) {
+    walkBtn.innerHTML = loc === 'park' ? '<span>🏠</span>Домой' : '<span>🌳</span>Выгул';
+  }
 }
 
 let fadeBusy = false;
@@ -4547,6 +4552,31 @@ async function actionWalk() {
   busy = false;
 }
 
+// ---------- Действие: домой из парка ----------
+// Кнопка «🏠 Домой» на нижней панели, когда питомец уже в парке:
+// плавный переход в комнату, заход через дверь, шаг на ковёр,
+// закрытие двери и радостный подпрыгив.
+async function actionGoHome() {
+  if (busy || state.sleeping) return;
+  if (currentLocation !== 'park') return;
+  busy = true;
+  AudioSys.click();
+  setGameInfo('🏠 Возвращаемся домой…');
+  await fadeSwap(() => {
+    setLocation('room');
+    P.group.position.set(DOOR_STEP.x, 0, DOOR_STEP.z);
+    P.group.rotation.y = 0;
+    P.targetYaw = 0;
+    if (doorPivot) doorPivot.rotation.y = 1.9; // дверь распахнута — заходим
+  });
+  setGameInfo('');
+  // выходим в гостиную на ковёр и притворняем дверь за собой
+  await walkTo(new THREE.Vector3(0, 0, 0.5), { speed: 2.2 });
+  setDoor(false, 0.8);
+  happyHop();
+  busy = false;
+}
+
 // ---------- Действие: рыбалка в парке ----------
 const POND_CENTER = { x: 8, z: -6 };                 // центр пруда
 const FISH_SPOT = new THREE.Vector3(5.0, 0, -6.0);   // место у берега
@@ -5457,8 +5487,19 @@ function renderEnglish() {
   updateEngStreak();
 }
 
+// Защита от случайного двойного тапа на сенсорном экране:
+// два нажатия с интервалом менее 250 мс считаются случайным двойным тапом
+let lastTapTime = 0;
+function engTapOk(minGap) {
+  const now = Date.now();
+  if (now - lastTapTime < (minGap || 250)) return false;
+  lastTapTime = now;
+  return true;
+}
+
 // ----- режим «🧸 Слова и картинки»: эмодзи + перевод + 3 варианта на английском -----
 function renderEngBaby() {
+  engLock = false; // следующее слово — кнопки снова активны
   const body = $('#engBody');
   body.innerHTML = '';
   const pool = engPool(1);
@@ -5477,7 +5518,7 @@ function renderEngBaby() {
   const sayBtn = document.createElement('button');
   sayBtn.className = 'eng-say';
   sayBtn.textContent = '🔊 Произнести';
-  sayBtn.addEventListener('click', () => { AudioSys.click(); speakEn(word.en); });
+  sayBtn.addEventListener('click', () => { if (!engTapOk()) return; AudioSys.click(); speakEn(word.en); });
   card.appendChild(sayBtn);
   const box = document.createElement('div');
   box.className = 'geo-opts eng-opts';
@@ -5494,6 +5535,7 @@ function renderEngBaby() {
 }
 
 function answerEngBaby(en, btn) {
+  if (!engTapOk()) return;
   if (engLock || !engCurrent) return;
   engLock = true;
   const correct = (en === engCurrent.word.en);
@@ -5508,6 +5550,7 @@ function answerEngBaby(en, btn) {
 
 // ----- режим «🎒 Перевод и Собери слово»: задания чередуются -----
 function renderEngSchool() {
+  engLock = false; // следующее задание — кнопки снова активны
   engAlt = !engAlt;
   if (engAlt) renderEngTranslate();
   else renderEngBuild();
@@ -5532,7 +5575,7 @@ function renderEngTranslate() {
   sayBtn.className = 'eng-say';
   sayBtn.textContent = '🔊';
   sayBtn.title = 'Произнести слово';
-  sayBtn.addEventListener('click', () => { AudioSys.click(); speakEn(word.en); });
+  sayBtn.addEventListener('click', () => { if (!engTapOk()) return; AudioSys.click(); speakEn(word.en); });
   card.appendChild(sayBtn);
   const box = document.createElement('div');
   box.className = 'geo-opts eng-opts';
@@ -5548,6 +5591,7 @@ function renderEngTranslate() {
 }
 
 function answerEngTranslate(ru, btn) {
+  if (!engTapOk()) return;
   if (engLock || !engCurrent) return;
   engLock = true;
   const correct = (ru === engCurrent.word.ru);
@@ -5583,6 +5627,25 @@ function renderEngBuild() {
   const ansBox = document.createElement('div');
   ansBox.id = 'engAnswer';
   ansBox.className = 'eng-answer';
+  ansBox.title = 'Нажми, чтобы удалить последнюю букву';
+  // клик по уже набранному слову удаляет последнюю букву (ошибся — можно исправить)
+  ansBox.addEventListener('click', () => {
+    if (!engCurrent || engCurrent.type !== 'build' || !engCurrent.picked.length) return;
+    if (!engTapOk()) return;
+    AudioSys.click();
+    engCurrent.picked.pop();
+    // освобождаем последнюю использованную плитку буквы
+    for (let i = engBuildLetters.length - 1; i >= 0; i--) {
+      if (engBuildLetters[i].used) {
+        engBuildLetters[i].used = false;
+        const tile = document.querySelectorAll('#engBody .eng-letter')[i];
+        if (tile) tile.classList.remove('used');
+        break;
+      }
+    }
+    ansBox.classList.remove('bad');
+    ansBox.textContent = engCurrent.picked.join('');
+  });
   body.appendChild(ansBox);
 
   const box = document.createElement('div');
@@ -5601,7 +5664,7 @@ function renderEngBuild() {
   const resetBtn = document.createElement('button');
   resetBtn.className = 'eng-reset';
   resetBtn.textContent = '🔄 Сброс';
-  resetBtn.addEventListener('click', () => { AudioSys.click(); engResetBuild(); });
+  resetBtn.addEventListener('click', () => { if (!engTapOk()) return; AudioSys.click(); engResetBuild(); });
   actions.appendChild(resetBtn);
   body.appendChild(actions);
 }
@@ -5610,6 +5673,8 @@ let engBuildLetters = []; // плитки букв текущего задани
 
 function engPickLetter(i, btn) {
   if (engLock || !engCurrent || engCurrent.type !== 'build') return;
+  // защита от повторного тапа здесь не нужна: использованная плитка
+  // уже отключена (класс .used), а быстрый набор букв должен работать
   if (engBuildLetters[i].used) return;
   engBuildLetters[i].used = true;
   btn.classList.add('used');
@@ -5634,7 +5699,9 @@ function engCheckBuild() {
   if (built === engCurrent.word.en) {
     engLock = true;
     if (ansBox) { ansBox.classList.add('ok'); ansBox.textContent = built + ' ✅'; }
-    if (state.sound) speakEn(engCurrent.word.en);
+    // на Android speechSynthesis может быть не поддержан или занят —
+    // озвучка не должна блокировать проверку ответа
+    setTimeout(() => { if (state.sound) speakEn(engCurrent.word.en); }, 10);
     engReward(true);
     engTimer = setTimeout(renderEngSchool, 1800);
   } else {
@@ -10273,7 +10340,11 @@ async function handleAction(act) {
     case 'feed': openFoodMenu(); break;
     case 'drink': actionDrink(); break;
     case 'play': openPlayMenu(); break;
-    case 'walk': actionWalk(); break;
+    case 'walk':
+      // в парке эта же кнопка ведёт домой
+      if (currentLocation === 'park') actionGoHome();
+      else actionWalk();
+      break;
     case 'fish': actionFish(); break;
     case 'feedFish': actionFeedFish(); break;
     case 'learn': openLearnMenu(); break;
