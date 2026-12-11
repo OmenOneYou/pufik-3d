@@ -1,0 +1,805 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #0d1233; touch-action: none; -webkit-tap-highlight-color: transparent; }
+#sceneWrap { position: fixed; inset: 0; touch-action: none; -webkit-tap-highlight-color: transparent; }
+#sceneWrap canvas { display: block; }
+#ui { position: fixed; inset: 0; pointer-events: none; z-index: 10; color: #fff; user-select: none; }
+
+.panel {
+  background: rgba(18, 22, 38, 0.62);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+}
+
+/* ---- Левая панель ---- */
+#petPanel { position: absolute; top: 16px; left: 16px; width: 252px; padding: 14px 16px; }
+#petCard { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#petName { font-size: 20px; font-weight: 700; cursor: pointer; }
+#petName:hover { text-decoration: underline dotted; }
+#levelBadge { background: linear-gradient(135deg, #7c5cff, #ff6bcb); padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+#ageLine { font-size: 12px; opacity: 0.75; margin: 6px 0 8px; }
+.bar { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 999px; transition: width 0.45s ease; }
+.bar.xp { height: 6px; margin-bottom: 12px; }
+.bar.xp i { background: linear-gradient(90deg, #7c5cff, #ff6bcb); }
+
+.stat { display: flex; align-items: center; gap: 8px; margin: 7px 0; }
+.stat .ico { width: 22px; text-align: center; font-size: 14px; }
+.stat .bar { flex: 1; }
+.stat .val { width: 26px; text-align: right; font-size: 11px; opacity: 0.8; font-variant-numeric: tabular-nums; }
+.stat.low .ico { animation: pulse 1s infinite; }
+.stat.low .bar i { animation: barPulse 1s infinite; }
+@keyframes pulse { 50% { transform: scale(1.35); } }
+@keyframes barPulse { 50% { filter: brightness(1.7); } }
+
+/* ---- Правый верхний угол ---- */
+#topRight { position: absolute; top: 16px; right: 16px; display: flex; gap: 8px; }
+.chip { display: flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 14px; font-weight: 600; }
+.iconbtn { cursor: pointer; font-size: 16px; transition: transform 0.15s; color: #fff; font-family: inherit; }
+.iconbtn:hover { transform: translateY(-2px); }
+#clockChip { cursor: pointer; transition: transform 0.15s, background 0.15s; }
+#clockChip:hover { transform: translateY(-2px); background: rgba(124, 92, 255, 0.35); }
+#coinChip b { font-variant-numeric: tabular-nums; }
+
+/* ---- Тост и статус мини-игры ---- */
+#toast {
+  position: fixed; top: 70px; left: 50%; transform: translate(-50%, -16px);
+  padding: 10px 22px; border-radius: 999px; z-index: 40;
+  background: rgba(18, 22, 38, 0.82); backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 14px; font-weight: 600; opacity: 0; transition: all 0.35s ease;
+  pointer-events: none; max-width: 80vw; text-align: center;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+#gameInfo {
+  position: absolute; bottom: 112px; left: 50%; transform: translateX(-50%);
+  padding: 8px 20px; border-radius: 999px;
+  background: rgba(18, 22, 38, 0.82); border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 14px; font-weight: 600; white-space: nowrap;
+}
+/* крупная подсказка мини-игры «Башенка» с цветовым кружочком */
+#gameInfo.big { font-size: 19px; padding: 11px 26px; }
+#gameInfo .gdot {
+  display: inline-block; width: 17px; height: 17px; border-radius: 50%;
+  margin-right: 9px; vertical-align: -2px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.35);
+}
+.hidden { display: none !important; }
+
+/* ---- Панель действий ---- */
+#actions {
+  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 8px; padding: 10px; flex-wrap: wrap; justify-content: center; max-width: 96vw;
+}
+.abtn {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  min-width: 78px; padding: 9px 10px; border: none; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.09); color: #fff;
+  font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer;
+  transition: all 0.16s ease;
+}
+.abtn span { font-size: 22px; }
+.abtn:hover { background: rgba(255, 255, 255, 0.2); transform: translateY(-3px); }
+.abtn:active { transform: scale(0.95); }
+body.asleep .abtn:not(#btnSleep) { opacity: 0.35; pointer-events: none; }
+#btnSleep { background: linear-gradient(135deg, rgba(124, 92, 255, 0.45), rgba(255, 107, 203, 0.45)); }
+#btnFish { background: linear-gradient(135deg, rgba(64, 178, 214, 0.4), rgba(84, 224, 178, 0.4)); }
+#btnFeedFish { background: linear-gradient(135deg, rgba(34, 211, 238, 0.42), rgba(59, 130, 246, 0.35)); }
+
+#hint { position: absolute; bottom: 20px; right: 18px; font-size: 11px; opacity: 0.55; pointer-events: none; text-align: right; line-height: 1.5; }
+
+/* ---- Всплывающие окна ---- */
+.backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); z-index: 20; }
+.popup {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 21;
+  width: min(430px, 92vw); padding: 22px; color: #fff;
+  background: rgba(24, 28, 48, 0.94); backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 22px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  animation: popIn 0.25s ease;
+}
+@keyframes popIn { from { transform: translate(-50%, -46%) scale(0.92); opacity: 0; } }
+.popup h3 { font-size: 18px; margin-bottom: 14px; }
+.pclose {
+  position: absolute; top: 10px; right: 12px; border: none;
+  background: rgba(255, 255, 255, 0.1); color: #fff;
+  width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 13px;
+}
+.pclose:hover { background: rgba(255, 255, 255, 0.22); }
+
+.foods { display: flex; gap: 10px; }
+.food-card {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 14px 8px; border: none; border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08); color: #fff; cursor: pointer;
+  font-family: inherit; transition: all 0.16s;
+}
+.food-card:hover { background: rgba(255, 255, 255, 0.18); transform: translateY(-3px); }
+.food-card .fe { font-size: 34px; }
+.food-card b { font-size: 14px; }
+.food-card i { font-style: normal; font-size: 10px; opacity: 0.7; text-align: center; }
+
+/* ---- Кухня: вкладки окна «Кормить» и список рецептов ---- */
+#foodMenu { width: min(560px, 94vw); max-height: 92vh; overflow-y: auto; scrollbar-width: thin; }
+#foodTabs { display: flex; gap: 8px; margin-bottom: 14px; }
+.food-tab {
+  flex: 1; padding: 11px 8px; border: none; border-radius: 14px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.1); color: #fff;
+  font-size: 14px; font-weight: 800; font-family: inherit; transition: all 0.15s;
+}
+.food-tab:hover { background: rgba(255, 255, 255, 0.22); transform: translateY(-2px); }
+.food-tab.active { background: linear-gradient(135deg, #ff9f43, #ff6bcb); }
+
+.cook-pantry {
+  font-size: 12px; opacity: 0.85; margin-bottom: 10px; padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.07); border-radius: 12px; line-height: 1.4;
+}
+#recipeList { display: flex; flex-direction: column; gap: 8px; }
+.recipe-card {
+  display: flex; flex-direction: column; gap: 7px;
+  padding: 10px 12px; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07); border: 2px solid transparent;
+}
+.recipe-card.lack { opacity: 0.78; }
+.rc-head { display: flex; align-items: center; gap: 10px; }
+.rc-emoji { font-size: 26px; line-height: 1; }
+.rc-title { display: flex; flex-direction: column; gap: 2px; }
+.rc-title b { font-size: 14px; }
+.rc-title i { font-style: normal; font-size: 11px; opacity: 0.75; }
+.rc-ings { display: flex; flex-wrap: wrap; gap: 5px; }
+.rin {
+  font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.rin.ok { background: rgba(124, 220, 164, 0.2); color: #9ff0c0; }
+.rin.no { background: rgba(255, 107, 107, 0.18); color: #ffb3b3; }
+.rc-cook {
+  align-self: flex-start; border: none; border-radius: 12px; cursor: pointer;
+  padding: 8px 16px; color: #fff; font-family: inherit; font-size: 13px; font-weight: 800;
+  background: linear-gradient(135deg, #ff9f43, #ff6bcb); transition: all 0.15s;
+}
+.rc-cook:hover { transform: translateY(-2px); filter: brightness(1.1); }
+.rc-cook:disabled {
+  background: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.5);
+  cursor: default; transform: none; filter: none;
+}
+
+/* ---- Меню выбора игры ---- */
+#playMenu { width: min(540px, 94vw); }
+.play-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.play-card {
+  display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0;
+  padding: 12px 6px; border: none; border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08); color: #fff; cursor: pointer;
+  font-family: inherit; transition: all 0.16s;
+}
+.play-card:hover { background: rgba(255, 255, 255, 0.18); transform: translateY(-3px); }
+.play-card:active { transform: scale(0.96); }
+.play-card .fe { font-size: 30px; }
+.play-card b { font-size: 12px; text-align: center; }
+.play-card i { font-style: normal; font-size: 9.5px; opacity: 0.7; text-align: center; line-height: 1.4; }
+@media (max-width: 560px) { .play-cards { grid-template-columns: repeat(2, 1fr); } }
+
+.qlabel { font-size: 13px; opacity: 0.7; margin: 12px 0 6px; }
+#quizMeta { margin-top: 0; font-weight: 600; opacity: 0.9; }
+#quizQ { font-size: 20px; font-weight: 700; margin-bottom: 10px; }
+#quizOpts { display: flex; gap: 8px; }
+.opt {
+  flex: 1; padding: 10px; font-size: 17px; font-weight: 700; border: none; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1); color: #fff; cursor: pointer; font-family: inherit; transition: all 0.15s;
+}
+.opt:hover { background: rgba(255, 255, 255, 0.22); }
+.opt.ok { background: #2ecc71; }
+.opt.bad { background: #e74c3c; animation: shake 0.3s; }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+#quizFeedback { margin-top: 8px; font-size: 13px; min-height: 18px; }
+
+#trickList { display: flex; flex-direction: column; gap: 8px; }
+.trick {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: none; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08); color: #fff; cursor: pointer; font-family: inherit;
+  text-align: left; transition: all 0.15s; width: 100%;
+}
+.trick:hover { background: rgba(255, 255, 255, 0.18); }
+.trick span { font-size: 26px; }
+.trick b { display: block; font-size: 14px; }
+.trick i { font-style: normal; font-size: 11px; opacity: 0.65; }
+.trick.locked { opacity: 0.5; }
+
+/* ---- Читалка: вкладки «Задачки и трюки» / «Сказки и рассказы» ---- */
+#learnMenu { width: min(560px, 94vw); max-height: 92vh; overflow-y: auto; scrollbar-width: thin; }
+#learnTabs { display: flex; gap: 8px; margin-bottom: 14px; }
+.learn-tab {
+  flex: 1; padding: 11px 8px; border: none; border-radius: 14px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.1); color: #fff;
+  font-size: 14px; font-weight: 800; font-family: inherit; transition: all 0.15s;
+}
+.learn-tab:hover { background: rgba(255, 255, 255, 0.22); transform: translateY(-2px); }
+.learn-tab.active { background: linear-gradient(135deg, #ff9f43, #ff6bcb); }
+
+/* ---- Вкладка «🌍 Кругозор»: викторины ---- */
+#geoCats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.geo-cat {
+  padding: 7px 13px; border: none; border-radius: 999px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.1); color: #fff;
+  font-size: 12px; font-weight: 700; font-family: inherit; transition: all 0.15s;
+}
+.geo-cat:hover { background: rgba(255, 255, 255, 0.22); }
+.geo-cat.active { background: linear-gradient(135deg, #1dd1a1, #10ac84); }
+#geoCard {
+  padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.06);
+}
+.geo-streak { font-size: 12px; font-weight: 700; opacity: 0.85; margin-bottom: 6px; }
+#geoFlag { text-align: center; margin: 2px 0 8px; }
+svg.geo-flag {
+  box-sizing: border-box;
+  border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+.geo-flag-lg { width: 132px; height: 88px; display: block; margin: 0 auto; }
+.geo-flag-sm { width: 32px; height: 22px; display: inline-block; vertical-align: -4px; margin-right: 6px; }
+.geo-q { font-size: 19px; font-weight: 700; margin-bottom: 10px; }
+.geo-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.geo-opts .opt { flex: 1 1 30%; min-width: 110px; }
+.geo-fact { margin-top: 10px; font-size: 13px; line-height: 1.45; min-height: 18px; }
+
+/* ---- Вкладка «🇬🇧 Английский»: тренажёр слов ---- */
+#engModes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.eng-mode {
+  padding: 7px 13px; border: none; border-radius: 999px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.1); color: #fff;
+  font-size: 12px; font-weight: 700; font-family: inherit; transition: all 0.15s;
+}
+.eng-mode:hover { background: rgba(255, 255, 255, 0.22); }
+.eng-mode.active { background: linear-gradient(135deg, #54a0ff, #5f27cd); }
+#engCard { padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); }
+.eng-card { text-align: center; margin-bottom: 10px; }
+.eng-emoji { font-size: 62px; line-height: 1.15; }
+.eng-emoji-sm { font-size: 54px; }
+.eng-ru { font-size: 20px; font-weight: 700; margin: 4px 0 8px; }
+.eng-word { font-size: 32px; font-weight: 800; letter-spacing: 1px; margin-bottom: 6px; }
+.eng-say {
+  padding: 8px 16px; border: none; border-radius: 999px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.14); color: #fff;
+  font-size: 14px; font-weight: 700; font-family: inherit; transition: all 0.15s;
+}
+.eng-say:hover { background: rgba(255, 255, 255, 0.28); transform: translateY(-2px); }
+.eng-opts { margin-top: 4px; }
+.eng-opts .opt { flex: 1 1 30%; min-width: 100px; }
+.eng-answer {
+  min-height: 40px; text-align: center; font-size: 26px; font-weight: 800;
+  letter-spacing: 3px; margin-bottom: 10px; color: #ffd76a;
+}
+.eng-answer.ok { color: #2ecc71; }
+.eng-answer.bad { color: #e74c3c; animation: shake 0.3s; }
+.eng-letters { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 10px; }
+.eng-letter {
+  min-width: 42px; height: 46px; padding: 0 8px; border: none; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.16); color: #fff; cursor: pointer;
+  font-size: 21px; font-weight: 800; font-family: inherit; transition: all 0.12s;
+}
+.eng-letter:hover { background: rgba(255, 255, 255, 0.3); transform: translateY(-2px); }
+.eng-letter.used { opacity: 0.25; pointer-events: none; }
+.eng-actions { display: flex; justify-content: center; }
+.eng-reset {
+  padding: 8px 18px; border: none; border-radius: 999px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.12); color: #fff;
+  font-size: 13px; font-weight: 700; font-family: inherit; transition: all 0.15s;
+}
+.eng-reset:hover { background: rgba(255, 255, 255, 0.25); }
+
+#storyFilters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.story-filter {
+  padding: 7px 13px; border: none; border-radius: 999px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.1); color: #fff;
+  font-size: 12px; font-weight: 700; font-family: inherit; transition: all 0.15s;
+}
+.story-filter:hover { background: rgba(255, 255, 255, 0.22); }
+.story-filter.active { background: linear-gradient(135deg, #54a0ff, #7c5cff); }
+
+#storyList {
+  max-height: 50vh; overflow-y: auto; scrollbar-width: thin; padding-right: 4px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.story-card {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: none; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08); color: #fff; cursor: pointer; font-family: inherit;
+  text-align: left; transition: all 0.15s; width: 100%;
+}
+.story-card:hover { background: rgba(255, 255, 255, 0.18); transform: translateY(-2px); }
+.story-card .se { font-size: 27px; }
+.story-card .st { flex: 1; min-width: 0; }
+.story-card .st b { display: block; font-size: 14px; }
+.story-card .st i { font-style: normal; font-size: 11px; opacity: 0.65; }
+.story-card .side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.story-card .badge {
+  font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14); white-space: nowrap;
+}
+.story-card .read-mark { font-size: 11px; font-weight: 700; color: #7bed9f; white-space: nowrap; }
+
+/* экран чтения книги */
+.story-topbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.story-topbar button {
+  border: none; border-radius: 12px; cursor: pointer; padding: 9px 13px;
+  background: rgba(255, 255, 255, 0.12); color: #fff;
+  font-size: 13px; font-weight: 700; font-family: inherit; transition: all 0.15s;
+}
+.story-topbar button:hover { background: rgba(255, 255, 255, 0.24); }
+#storySpeak.speaking { background: linear-gradient(135deg, #ff9f43, #ff6bcb); }
+.book-page {
+  background: linear-gradient(160deg, #fdf6e7, #f1e3c3);
+  color: #4a3520; border-radius: 18px; padding: 18px 20px;
+  box-shadow: inset 0 0 0 1px rgba(120, 84, 40, 0.25), 0 8px 22px rgba(0, 0, 0, 0.28);
+}
+.book-page h4 { margin: 0 0 2px; font-size: 21px; color: #5b3a1e; text-align: center; }
+.book-page .by { text-align: center; font-size: 12.5px; font-style: italic; color: #8a6a45; margin-bottom: 12px; }
+#storyText { max-height: 38vh; overflow-y: auto; scrollbar-width: thin; line-height: 1.6; font-size: 17px; }
+#storyText p { margin: 0 0 0.85em; white-space: pre-line; } /* pre-line: переносы строк внутри строф стихов сохраняются */
+#storyText p:last-child { margin-bottom: 0; }
+#storyDone { width: 100%; margin-top: 12px; }
+#storyDone:disabled { opacity: 0.6; transform: none; cursor: default; }
+
+/* ---- Развивающий центр: «Малышам» / «Школьникам» ---- */
+#kidsMenu { width: min(480px, 94vw); max-height: 90vh; overflow-y: auto; scrollbar-width: thin; }
+#kidsAgeSwitch { display: flex; gap: 8px; margin-bottom: 12px; }
+.kids-age {
+  flex: 1; padding: 11px 8px; border: none; border-radius: 14px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.1); color: #fff;
+  font-size: 15px; font-weight: 800; font-family: inherit; transition: all 0.15s;
+}
+.kids-age:hover { background: rgba(255, 255, 255, 0.22); transform: translateY(-2px); }
+.kids-age.active[data-age="baby"] { background: linear-gradient(135deg, #ff9f43, #ff6bcb); }
+.kids-age.active[data-age="school"] { background: linear-gradient(135deg, #54a0ff, #2ecc71); }
+#kidsTabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.kids-tab {
+  flex: 1 1 30%; min-width: 128px; padding: 11px 6px; border: none; border-radius: 16px;
+  background: rgba(255, 255, 255, 0.1); color: #fff; cursor: pointer;
+  font-size: 13.5px; font-weight: 700; font-family: inherit;
+  transition: all 0.15s;
+}
+.kids-tab:hover { background: rgba(255, 255, 255, 0.22); transform: translateY(-2px); }
+.kids-tab.active { background: linear-gradient(135deg, #ff9f43, #ff6bcb); }
+
+/* общие крупные кнопки детского режима */
+.kids-btn {
+  padding: 13px 22px; border: none; border-radius: 16px;
+  font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer;
+  background: linear-gradient(135deg, #ff9f43, #ff6bcb); color: #fff;
+  transition: transform 0.12s; touch-action: manipulation;
+}
+.kids-btn:hover { transform: scale(1.05); }
+.kids-btn:active { transform: scale(0.95); }
+.kids-btn.ghost { background: rgba(255, 255, 255, 0.14); }
+.kids-btn.sm { padding: 9px 14px; font-size: 13.5px; }
+.kids-btn.active { outline: 3px solid #fff; }
+.kids-round {
+  width: 54px; height: 54px; border-radius: 50%; border: none; cursor: pointer;
+  font-size: 24px; color: #fff; background: linear-gradient(135deg, #54a0ff, #7c5cff);
+  transition: transform 0.12s; touch-action: manipulation;
+}
+.kids-round:hover { transform: scale(1.1); }
+.kids-row { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+#azFeedback, #colorFeedback, #pzFeedback, #pzHint, #pianoFeedback, #mmFeedback, #anFeedback {
+  text-align: center; margin-top: 10px; font-size: 14.5px; min-height: 20px; line-height: 1.45;
+}
+#azFeedback.good, #colorFeedback.good, #pzFeedback.good, #pianoFeedback.good,
+#mmFeedback.good, #anFeedback.good { color: #7cdca4; font-weight: 700; }
+
+/* 🔤 Азбука */
+#azLetterRow { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 14px; }
+#azLetter {
+  font-size: 56px; font-weight: 800; line-height: 1; color: #ffd76a;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
+}
+#azCards { display: flex; gap: 10px; }
+.az-card {
+  flex: 1; min-height: 112px; display: flex; align-items: center; justify-content: center;
+  font-size: 54px; line-height: 1; border: 3px solid transparent; border-radius: 18px;
+  background: rgba(255, 255, 255, 0.1); cursor: pointer;
+  transition: all 0.15s; touch-action: manipulation;
+}
+.az-card:hover { background: rgba(255, 255, 255, 0.22); transform: translateY(-3px); }
+.az-card:active { transform: scale(0.95); }
+.az-card.bad { background: rgba(231, 76, 60, 0.4); animation: shake 0.35s; }
+.az-next { margin: 12px auto 0; display: block; }
+
+/* 🎨 Раскраска */
+.kids-tplrow { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+.color-canvas-wrap { text-align: center; }
+#colorCanvas {
+  width: 320px; max-width: 100%; height: auto;
+  background: #fff; border: 4px solid rgba(255, 255, 255, 0.35);
+  border-radius: 14px; cursor: pointer; touch-action: manipulation;
+}
+#paintRow { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; margin: 12px 0 2px; }
+.paint {
+  width: 46px; height: 46px; border-radius: 50%; cursor: pointer;
+  border: 3px solid rgba(255, 255, 255, 0.55);
+  transition: transform 0.12s; touch-action: manipulation;
+}
+.paint:hover { transform: scale(1.13); }
+.paint.sel { border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.4); transform: scale(1.16); }
+
+/* 🧩 Пазл 2×2 */
+#pzGrid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  width: min(280px, 100%); margin: 10px auto 0;
+}
+.pz-cell {
+  aspect-ratio: 1; padding: 0; border: 3px solid rgba(255, 255, 255, 0.3);
+  border-radius: 14px; overflow: hidden; cursor: pointer;
+  background: #10142c; transition: border-color 0.15s, box-shadow 0.15s;
+  touch-action: manipulation;
+}
+.pz-cell:hover { border-color: rgba(255, 255, 255, 0.6); }
+.pz-cell.sel { border-color: #ffd76a; box-shadow: 0 0 0 3px rgba(255, 215, 106, 0.45); }
+#pzGrid.solved .pz-cell { border-color: #7cdca4; }
+.pz-cell canvas { width: 100%; height: 100%; display: block; }
+#pzMoves { text-align: center; margin-top: 8px; font-size: 14px; font-weight: 700; color: #ffd76a; min-height: 18px; }
+
+/* 🎹 Пианино */
+#pianoBtns { display: flex; gap: 10px; justify-content: center; margin-bottom: 4px; }
+#pianoKeys { display: flex; gap: 6px; justify-content: center; align-items: flex-end; margin: 16px 0 4px; }
+.pkey {
+  flex: 1; max-width: 54px; height: 158px; border: none; cursor: pointer;
+  border-radius: 8px 8px 14px 14px; color: #fff; font-family: inherit;
+  font-size: 13.5px; font-weight: 800; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px;
+  transition: transform 0.1s, filter 0.1s, box-shadow 0.1s; touch-action: manipulation;
+}
+.pkey:hover { filter: brightness(1.12); }
+.pkey.lit {
+  filter: brightness(1.65); transform: translateY(4px) scale(1.05);
+  box-shadow: 0 0 22px rgba(255, 255, 255, 0.65);
+}
+
+/* 🃏 Мемори */
+#mmInfo { text-align: center; font-size: 14.5px; font-weight: 700; color: #ffd76a; margin-bottom: 10px; }
+#mmGrid { display: grid; gap: 8px; justify-content: center; margin: 0 auto; }
+#mmGrid.g3 { grid-template-columns: repeat(3, 82px); }
+#mmGrid.g4 { grid-template-columns: repeat(4, 68px); }
+.mm-card {
+  width: 100%; aspect-ratio: 1; padding: 0; border: none; background: transparent;
+  cursor: pointer; perspective: 480px; touch-action: manipulation;
+}
+.mm-inner {
+  position: relative; display: block; width: 100%; height: 100%;
+  transform-style: preserve-3d; transition: transform 0.35s;
+}
+.mm-card.flip .mm-inner { transform: rotateY(180deg); }
+.mm-face {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  border-radius: 12px; font-size: 30px; backface-visibility: hidden;
+}
+.mm-back { background: linear-gradient(135deg, #54a0ff, #7c5cff); font-size: 26px; }
+.mm-front { background: rgba(255, 255, 255, 0.16); transform: rotateY(180deg); }
+.mm-card.done .mm-front { outline: 3px solid #7cdca4; background: rgba(124, 220, 164, 0.22); }
+
+/* ✍️ Анаграммы «Собери слово» (школьный режим Азбуки) */
+#anHint { text-align: center; font-size: 60px; line-height: 1.1; margin: 4px 0 8px; }
+#anWord { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 14px; }
+.an-slot {
+  width: 34px; height: 42px; display: flex; align-items: center; justify-content: center;
+  border-bottom: 3px solid rgba(255, 255, 255, 0.4);
+  font-size: 24px; font-weight: 800; color: #ffd76a;
+}
+.an-slot.fill { border-bottom-color: #7cdca4; }
+#anLetters { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.an-letter {
+  width: 48px; height: 48px; border: none; border-radius: 12px; cursor: pointer;
+  background: linear-gradient(135deg, #54a0ff, #7c5cff); color: #fff;
+  font-size: 22px; font-weight: 800; font-family: inherit;
+  transition: all 0.12s; touch-action: manipulation;
+}
+.an-letter:hover { transform: scale(1.1); }
+.an-letter:active { transform: scale(0.94); }
+.an-letter.used { opacity: 0.3; pointer-events: none; transform: scale(0.9); }
+.an-letter.bad { background: rgba(231, 76, 60, 0.6); animation: shake 0.35s; }
+
+/* 🎨 Раскраска по примерам: число-ответ на баночке */
+.paint { position: relative; }
+.paint i {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-style: normal; font-weight: 800; font-size: 15px; color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); pointer-events: none;
+}
+
+/* ---- Магазин и гардероб ---- */
+.shop-coins { color: #ffd76a; }
+.shop-hint { font-size: 12px; opacity: 0.65; margin-bottom: 4px; grid-column: 1 / -1; line-height: 1.45; }
+.shop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.shop-item {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 12px 6px; border-radius: 14px; cursor: pointer; text-align: center;
+  background: rgba(255, 255, 255, 0.08); border: 2px solid transparent;
+  transition: all 0.15s;
+}
+.shop-item:hover { background: rgba(255, 255, 255, 0.18); transform: translateY(-2px); }
+.shop-item .se { font-size: 26px; line-height: 1; }
+.shop-item .se.dot {
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+}
+.shop-item b { font-size: 12px; }
+.shop-item i { font-style: normal; font-size: 10px; opacity: 0.75; }
+.shop-item.owned { background: rgba(124, 220, 164, 0.14); }
+.shop-item.worn { border-color: #7cdca4; }
+/* вкладка «🧺 Продукты»: товары, которые не по карману */
+.shop-item.poor { opacity: 0.5; filter: grayscale(0.6); }
+.shop-item.poor:hover { transform: none; background: rgba(255, 255, 255, 0.08); }
+
+/* вкладки категорий и прокрутка списка товаров */
+#shopMenu { width: min(500px, 94vw); }
+.shop-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.shop-tab {
+  flex: 1 1 auto; padding: 7px 9px; border: none; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08); color: #fff;
+  font-size: 11.5px; font-weight: 600; font-family: inherit; cursor: pointer;
+  transition: all 0.15s; white-space: nowrap;
+}
+.shop-tab:hover { background: rgba(255, 255, 255, 0.18); }
+.shop-tab.active { background: linear-gradient(135deg, #7c5cff, #ff6bcb); }
+.shop-tab.undress { background: rgba(255, 107, 107, 0.2); }
+.shop-tab.undress:hover { background: rgba(255, 107, 107, 0.34); }
+.shop-scroll {
+  max-height: 55vh; overflow-y: auto; padding: 2px 6px 2px 2px;
+  scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+.shop-scroll::-webkit-scrollbar { width: 8px; }
+.shop-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 8px; }
+.shop-scroll::-webkit-scrollbar-track { background: transparent; }
+
+/* ---- Сад и огород: выбор семян / саженца дерева ---- */
+#seedMenu { width: min(520px, 94vw); }
+#seedMenu .shop-item { padding: 10px 6px; gap: 3px; }
+#seedMenu .shop-item i { line-height: 1.3; }
+.seed-card.poor { opacity: 0.45; filter: grayscale(0.7); }
+.seed-card.poor:hover { transform: none; background: rgba(255, 255, 255, 0.08); }
+#seedActions:empty { display: none; }
+.seed-uproot {
+  display: block; width: 100%; margin: 2px 0 10px; padding: 10px 12px;
+  border: 2px solid rgba(255, 107, 129, 0.55); border-radius: 14px;
+  background: rgba(255, 107, 129, 0.12); color: #fff; cursor: pointer;
+  font-family: inherit; font-size: 13px; font-weight: 700; transition: all 0.15s;
+}
+.seed-uproot:hover { background: rgba(255, 107, 129, 0.26); transform: translateY(-1px); }
+
+/* ---- Достижения ---- */
+#btnAch { position: relative; }
+/* красный кружок-счётчик непросмотренных наград */
+.ach-badge {
+  position: absolute; top: -6px; right: -6px;
+  min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px;
+  background: #ff5b5b; color: #fff; font-size: 10.5px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px solid rgba(24, 28, 48, 0.9);
+  box-shadow: 0 0 8px rgba(255, 91, 91, 0.55);
+  animation: badgePulse 1.6s ease infinite;
+}
+@keyframes badgePulse { 50% { transform: scale(1.15); } }
+.ach-summary { font-size: 12px; color: #ffd76a; font-weight: 600; }
+/* прокручиваемый список карточек */
+.ach-list {
+  max-height: 55vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 2px 6px 2px 2px;
+  scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+.ach-list::-webkit-scrollbar { width: 8px; }
+.ach-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 8px; }
+.ach-list::-webkit-scrollbar-track { background: transparent; }
+.ach-card {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07); border: 2px solid transparent;
+}
+/* полученная награда: золотая рамка */
+.ach-card.done {
+  border-color: #ffd76a;
+  background: linear-gradient(135deg, rgba(255, 215, 106, 0.16), rgba(255, 107, 203, 0.1));
+}
+.ach-icon { font-size: 30px; line-height: 1; filter: grayscale(1); opacity: 0.55; }
+.ach-card.done .ach-icon { filter: none; opacity: 1; }
+.ach-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ach-info b { font-size: 13px; }
+.ach-info i { font-style: normal; font-size: 11px; opacity: 0.7; }
+.ach-bar { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.ach-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #7c5cff, #ff6bcb); }
+.ach-card.done .ach-bar i { background: linear-gradient(90deg, #ffd76a, #7cdca4); }
+.ach-prog { font-size: 10.5px; opacity: 0.75; }
+.ach-reward { font-size: 12px; font-weight: 700; color: #ffd76a; white-space: nowrap; }
+.ach-card.done .ach-reward { color: #7cdca4; }
+/* красивое всплывающее уведомление о новой ачивке */
+#achToast {
+  position: fixed; top: 112px; left: 50%; transform: translate(-50%, -16px);
+  padding: 13px 26px; border-radius: 18px; z-index: 45;
+  background: linear-gradient(135deg, rgba(66, 52, 14, 0.95), rgba(44, 36, 12, 0.95));
+  border: 2px solid #ffd76a; color: #ffe9a8;
+  font-size: 15px; font-weight: 700; text-align: center;
+  opacity: 0; transition: all 0.35s ease; pointer-events: none; max-width: 86vw;
+  box-shadow: 0 10px 34px rgba(255, 215, 106, 0.28);
+}
+#achToast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- 📋 Дела на день: ежедневные задания ---------- */
+#btnDaily { position: relative; }
+.daily-hint {
+  font-size: 12.5px; color: #ffd76a; font-weight: 600;
+  margin: -6px 0 12px; line-height: 1.35;
+}
+.daily-list {
+  max-height: 55vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 2px 6px 2px 2px;
+  scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+.daily-list::-webkit-scrollbar { width: 8px; }
+.daily-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 8px; }
+.daily-list::-webkit-scrollbar-track { background: transparent; }
+.daily-card {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07); border: 2px solid transparent;
+}
+/* выполненное дело: золотая рамка, как у полученных достижений */
+.daily-card.done {
+  border-color: #ffd76a;
+  background: linear-gradient(135deg, rgba(255, 215, 106, 0.16), rgba(255, 107, 203, 0.1));
+}
+.daily-icon { font-size: 28px; line-height: 1; }
+.daily-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.daily-info b { font-size: 13px; }
+.daily-bar { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.daily-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #7c5cff, #ff6bcb); transition: width 0.3s ease; }
+.daily-card.done .daily-bar i { background: linear-gradient(90deg, #ffd76a, #7cdca4); }
+.daily-prog { font-size: 10.5px; opacity: 0.75; }
+.daily-reward { font-size: 12px; font-weight: 700; color: #ffd76a; white-space: nowrap; }
+.daily-card.done .daily-reward { color: #7cdca4; }
+/* золотая кнопка сундучка дня */
+.daily-bonus {
+  width: 100%; margin-top: 12px; padding: 13px 16px;
+  border: 2px solid #ffd76a; border-radius: 16px; cursor: pointer;
+  background: linear-gradient(135deg, #ffd76a, #ff9d4d);
+  color: #4a2c00; font-size: 15px; font-weight: 800; font-family: inherit;
+  box-shadow: 0 8px 24px rgba(255, 215, 106, 0.35);
+  animation: bonusGlow 1.6s ease infinite;
+}
+.daily-bonus:hover { filter: brightness(1.08); transform: translateY(-1px); }
+@keyframes bonusGlow { 50% { box-shadow: 0 8px 34px rgba(255, 215, 106, 0.6); } }
+.daily-bonus-done {
+  margin-top: 12px; padding: 10px 14px; border-radius: 14px; text-align: center;
+  background: rgba(255, 215, 106, 0.12); border: 1px dashed rgba(255, 215, 106, 0.5);
+  color: #ffe9a8; font-size: 12.5px; font-weight: 600;
+}
+
+#fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.45s ease; z-index: 30; }
+#fade.on { opacity: 1; }
+
+#webglError {
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  z-index: 50; background: #0d1233; color: #fff; font-size: 18px; text-align: center;
+  padding: 20px; line-height: 1.6;
+}
+
+@media (max-width: 760px) {
+  #petPanel { width: 205px; padding: 10px 12px; }
+  .abtn { min-width: 64px; font-size: 10px; }
+  #hint { display: none; }
+}
+
+/* ---- Мобильная вёрстка: смартфоны и планшеты (Android) ----
+   Действует только на узких/низких экранах; на ПК-вёрстку не влияет. */
+@media (max-width: 920px), (max-height: 540px) {
+  /* Компактная панель характеристик: не перекрывает питомца */
+  #petPanel { width: 175px; padding: 9px 10px; top: 10px; left: 10px; }
+  #petName { font-size: 16px; }
+  #ageLine { font-size: 10.5px; margin: 4px 0 6px; }
+  .stat { margin: 5px 0; }
+  .stat .ico { width: 18px; font-size: 12px; }
+  .stat .bar { height: 7px; }
+  .bar.xp { height: 5px; margin-bottom: 8px; }
+
+  /* Нижняя панель действий: аккуратная лента в 1 ряд, листается пальцем */
+  #actions {
+    flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start;
+    width: calc(100vw - 24px); max-width: none;
+    bottom: 12px; padding: 8px;
+    scrollbar-width: none; /* Firefox: без полосы прокрутки */
+  }
+  #actions::-webkit-scrollbar { display: none; } /* Chrome/Android WebView */
+  .abtn { min-width: 72px; flex-shrink: 0; }
+
+  /* Подсказки мини-игр чуть выше мобильной панели действий */
+  #gameInfo { bottom: 96px; }
+
+  /* Всплывающие окна: ограничиваем высоту, кнопки закрытия крупнее для пальца */
+  .popup { max-height: 88vh; overflow-y: auto; padding: 16px; }
+  .pclose { width: 36px; height: 36px; font-size: 15px; }
+}
+
+/* Альбомная ориентация смартфона с малой высотой: панель ещё уже */
+@media (max-height: 500px) {
+  #petPanel { width: 155px; padding: 7px 8px; }
+  #gameInfo { bottom: 88px; }
+}
+
+/* Узкие экраны: chips не наезжают на левую панель */
+@media (max-width: 600px) {
+  #topRight { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100vw - 195px); }
+  #topRight .chip { padding: 6px 9px; font-size: 12px; }
+}
+
+/* ---- Окно «❓ Помощь и Об игре» ---- */
+#helpMenu { width: min(600px, 94vw); max-height: 92vh; display: flex; flex-direction: column; }
+#helpTabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+.help-tab {
+  flex: 1; min-width: 120px; padding: 9px 8px; border: none; border-radius: 12px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.1); color: #fff;
+  font-size: 12px; font-weight: 800; font-family: inherit; transition: all 0.15s;
+}
+.help-tab:hover { background: rgba(255, 255, 255, 0.22); transform: translateY(-2px); }
+.help-tab.active { background: linear-gradient(135deg, #54a0ff, #a3e635); }
+.help-scroll { max-height: 56vh; overflow-y: auto; scrollbar-width: thin; padding-right: 4px; }
+.help-pane h4 { font-size: 16px; margin: 2px 0 10px; }
+.help-p { font-size: 13px; font-weight: 700; margin: 12px 0 6px; opacity: 0.92; }
+.help-list { margin: 0 0 8px; padding-left: 4px; list-style: none; }
+.help-list li {
+  font-size: 13px; line-height: 1.5; margin-bottom: 6px;
+  padding: 7px 10px; background: rgba(255, 255, 255, 0.06); border-radius: 10px;
+}
+.help-list b { color: #ffe9a8; }
+.help-tip {
+  font-size: 12.5px; line-height: 1.45; margin-top: 10px; padding: 9px 12px;
+  background: rgba(255, 215, 106, 0.12); border: 1px dashed rgba(255, 215, 106, 0.5);
+  border-radius: 12px; color: #ffe9a8;
+}
+.help-about {
+  margin-top: 14px; padding: 12px 14px; font-size: 12.5px; line-height: 1.55; text-align: center;
+  background: rgba(84, 160, 255, 0.12); border: 1px solid rgba(84, 160, 255, 0.4); border-radius: 14px;
+}
+.help-transfer {
+  margin-top: 10px; padding: 12px 14px; font-size: 12.5px; text-align: center;
+  background: rgba(163, 230, 53, 0.1); border: 1px solid rgba(163, 230, 53, 0.4); border-radius: 14px;
+}
+.help-transfer-hint { display: block; margin: 6px 0 10px; font-size: 11.5px; line-height: 1.45; opacity: 0.85; }
+.help-transfer-btns { display: flex; gap: 8px; justify-content: center; }
+.help-transfer-btns .dialog-btn { flex: 1; font-size: 12.5px; padding: 9px 8px; }
+
+/* ---- Универсальное модальное окно (замены prompt()/confirm()) ---- */
+#dialogModal {
+  position: fixed; inset: 0; z-index: 35;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(3px);
+}
+#dialogCard {
+  width: min(360px, 90vw); padding: 20px; color: #fff; text-align: center;
+  background: rgba(24, 28, 48, 0.97); border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  animation: dlgIn 0.18s ease;
+}
+@keyframes dlgIn { from { transform: scale(0.9); opacity: 0; } }
+#dialogTitle { font-size: 16px; margin-bottom: 8px; }
+#dialogText { font-size: 13px; line-height: 1.5; opacity: 0.9; margin-bottom: 14px; }
+#dialogInput {
+  width: 100%; box-sizing: border-box; padding: 10px 12px; margin-bottom: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08); color: #fff;
+  font-family: inherit; font-size: 15px; text-align: center; outline: none;
+}
+#dialogInput:focus { border-color: #54a0ff; background: rgba(255, 255, 255, 0.14); }
+#dialogBtns { display: flex; gap: 10px; justify-content: center; }
+.dialog-btn {
+  flex: 1; padding: 10px 12px; border: none; border-radius: 12px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.12); color: #fff;
+  font-family: inherit; font-size: 14px; font-weight: 800; transition: all 0.15s;
+}
+.dialog-btn:hover { background: rgba(255, 255, 255, 0.24); transform: translateY(-1px); }
+.dialog-btn.primary { background: linear-gradient(135deg, #54a0ff, #1dd1a1); }
+.dialog-btn.primary:hover { background: linear-gradient(135deg, #54a0ff, #1dd1a1); filter: brightness(1.12); }
+.dialog-btn.danger { background: linear-gradient(135deg, #ff6b6b, #ee5253); }
+.dialog-btn.danger:hover { background: linear-gradient(135deg, #ff6b6b, #ee5253); filter: brightness(1.12); }

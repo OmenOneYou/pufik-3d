@@ -1,0 +1,152 @@
+name: Сборка Android APK
+
+# Автоматическая сборка при каждом пуше в main + ручной запуск (вкладка Actions → Run workflow).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build-android:
+    name: Сборка app-release.apk
+    runs-on: ubuntu-latest
+    steps:
+      - name: Получение репозитория
+        uses: actions/checkout@v4
+
+      - name: Установка Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Установка Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Установка зависимостей Capacitor
+        run: npm install
+
+      - name: Сборка папки www/ (копирование файлов игры)
+        run: npm run sync:web
+
+      - name: Добавление платформы Android и синхронизация
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Полный экран и все ориентации экрана
+        run: |
+          python3 - <<'PY'
+          import re
+
+          # 1) AndroidManifest.xml: поддержка всех ориентаций (screenOrientation="user")
+          path = 'android/app/src/main/AndroidManifest.xml'
+          s = open(path, encoding='utf-8').read()
+          if 'screenOrientation' not in s:
+              s = re.sub(r'<activity\b',
+                         '<activity\n        android:screenOrientation="user"',
+                         s, count=1)
+              open(path, 'w', encoding='utf-8').write(s)
+              print('Manifest: добавлена ориентация user')
+          else:
+              print('Manifest: ориентация уже задана')
+
+          # 2) styles.xml: скрыть статус-бар (полный экран, без верхней шторки)
+          path2 = 'android/app/src/main/res/values/styles.xml'
+          t = open(path2, encoding='utf-8').read()
+          for style in ('AppTheme.NoActionBarLaunch', 'AppTheme.NoActionBar', 'AppTheme'):
+              t = re.sub(r'(<style name="' + style + r'"[^>]*>)',
+                         r'\1\n        <item name="android:windowFullscreen">true</item>',
+                         t, count=1)
+          open(path2, 'w', encoding='utf-8').write(t)
+          print('styles.xml: добавлен windowFullscreen')
+          PY
+
+      - name: Ключ подписи release.keystore (секреты или генерация)
+        id: keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p android/app
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
+            echo "Использован ключ из секрета KEYSTORE_BASE64"
+            echo "generated=false" >> "$GITHUB_OUTPUT"
+          else
+            # Первая сборка: создаём постоянный ключ. Его бэкап выложим в артефакт,
+            # чтобы автор сохранил его и добавил в секреты — тогда обновления .apk
+            # будут подписаны тем же ключом и сохранения игроков не слетят.
+            keytool -genkeypair -v \
+              -keystore android/app/release.keystore \
+              -alias pufik -keyalg RSA -keysize 2048 -validity 10950 \
+              -storepass pufik123 -keypass pufik123 \
+              -dname "CN=Pufik, OU=Games, O=Pufik, C=RU"
+            echo "Сгенерирован новый постоянный ключ android/app/release.keystore"
+            echo "generated=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Подготовка бэкапа ключа
+        if: steps.keystore.outputs.generated == 'true'
+        run: |
+          mkdir keystore-backup
+          cp android/app/release.keystore keystore-backup/release.keystore
+          printf 'ВАЖНО: сохраните этот ключ!\n\nalias:      pufik\nstorepass:   pufik123\nkeypass:      pufik123\n\nКак добавить в секреты GitHub:\n1) base64 -w0 release.keystore  (или CertUtil -f Encode в Windows)\n2) GitHub -> Settings -> Secrets and variables -> Actions\n3) Создайте секрет KEYSTORE_BASE64 с полученной строкой.\n\nПока ключ не в секретах, сборки идут с этим же сгенерированным ключом,\nпока вы его не замените — обновления .apk совместимы.\n' > keystore-backup/HOW-TO.txt
+
+      - name: Артефакт — резервная копия ключа подписи
+        if: steps.keystore.outputs.generated == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: keystore-backup-SAVE-THIS
+          path: keystore-backup/
+
+      - name: Настройка подписи в build.gradle
+        run: |
+          python3 - <<'PY'
+          import re
+
+          path = 'android/app/build.gradle'
+          s = open(path, encoding='utf-8').read()
+
+          # Блок signingConfigs из переменных окружения (если ещё нет)
+          if 'signingConfigs' not in s:
+              block = '''    signingConfigs {
+                releaseKey {
+                    storeFile file(System.getenv("KEYSTORE_PATH"))
+                    storePassword System.getenv("KEYSTORE_PASSWORD")
+                    keyAlias System.getenv("KEY_ALIAS")
+                    keyPassword System.getenv("KEY_PASSWORD")
+                }
+            }
+
+          '''
+              s = s.replace('    buildTypes {', block + '    buildTypes {', 1)
+
+          # Релизная сборка подписывается нашим ключом (не debug-ключом)
+          if 'signingConfig signingConfigs.debug' in s:
+              s = s.replace('signingConfig signingConfigs.debug',
+                            'signingConfig signingConfigs.releaseKey')
+          else:
+              s = re.sub(r'(buildTypes\s*\{[^{}]*?release\s*\{)',
+                         r'\1\n            signingConfig signingConfigs.releaseKey',
+                         s, count=1)
+          open(path, 'w', encoding='utf-8').write(s)
+          print('build.gradle: подпись настроена')
+          PY
+
+      - name: Сборка подписанного app-release.apk
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/android/app/release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || 'pufik123' }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'pufik' }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'pufik123' }}
+        run: |
+          cd android
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Артефакт — готовый APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: pufik-friends-3d-apk
+          path: android/app/build/outputs/apk/release/app-release.apk

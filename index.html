@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Пуфик и его друзья 3D</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🐹</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="sceneWrap"></div>
+
+<div id="ui">
+  <!-- Левая панель: питомец и показатели -->
+  <div class="panel" id="petPanel">
+    <div id="petCard">
+      <div id="petName" title="Нажми, чтобы переименовать">Пуфик</div>
+      <div id="levelBadge">Ур. 1</div>
+    </div>
+    <div id="ageLine">🎂 Возраст: …</div>
+    <div class="bar xp"><i id="xpFill" style="width:0%"></i></div>
+    <div id="statsList"></div>
+  </div>
+
+  <!-- Правый верхний угол -->
+  <div id="topRight">
+    <div class="panel chip" id="clockChip" title="Клик — перемотать время вперёд"><span id="clockIcon">☀️</span><span id="clockTime">08:00</span></div>
+    <div class="panel chip" id="coinChip" title="Монетки: зарабатывай на прогулках и трюках">🪙 <b id="coinCount">0</b></div>
+    <button class="panel chip iconbtn" id="btnSave" title="Сохранить игру">💾</button>
+    <button class="panel chip iconbtn" id="btnAch" title="Достижения">🏆<span id="achBadge" class="ach-badge hidden">0</span></button>
+    <button class="panel chip iconbtn" id="btnDaily" title="Дела на день">📋<span id="dailyBadge" class="ach-badge hidden">!</span></button>
+    <button class="panel chip iconbtn" id="btnSound" title="Включить/выключить звук">🔊</button>
+    <button class="panel chip iconbtn" id="btnHelp" title="Помощь и Об игре">❓</button>
+    <button class="panel chip iconbtn" id="btnReset" title="Сбросить прогресс">🔄</button>
+  </div>
+
+  <div id="gameInfo" class="hidden"></div>
+
+  <!-- Панель действий -->
+  <nav id="actions" class="panel">
+    <button class="abtn" data-action="feed"><span>🍎</span>Кормить</button>
+    <button class="abtn" data-action="drink"><span>💧</span>Поить</button>
+    <button class="abtn" data-action="play"><span>🎾</span>Играть</button>
+    <button class="abtn" data-action="walk"><span>🌳</span>Выгул</button>
+    <button class="abtn" data-action="fish" id="btnFish"><span>🎣</span>Рыбалка</button>
+    <button class="abtn" data-action="feedFish" id="btnFeedFish"><span>🐠</span>Корм рыбкам</button>
+    <button class="abtn" data-action="learn"><span>📚</span>Учить</button>
+    <button class="abtn" data-action="kids" id="btnKids"><span>🧸</span>Малышам</button>
+    <button class="abtn" data-action="clean"><span>🧹</span>Уборка</button>
+    <button class="abtn" data-action="heal"><span>💊</span>Лечить</button>
+    <button class="abtn" data-action="shop"><span>🛍️</span>Магазин</button>
+    <button class="abtn" data-action="garden" id="btnGarden"><span>🌱</span>Сад и огород</button>
+    <button class="abtn" data-action="apiary" id="btnApiary"><span>🍯</span>Пасека</button>
+    <button class="abtn" data-action="sleep" id="btnSleep"><span>🌙</span>Спать</button>
+  </nav>
+
+  <div id="hint">🖱️ ЛКМ — вращение камеры · колесо — зум · клик по питомцу — погладить<br>клик по имени — переименовать питомца</div>
+</div>
+
+<!-- Всплывающее меню: еда -->
+<div class="backdrop hidden" id="backdrop"></div>
+<div class="popup hidden" id="foodMenu">
+  <button class="pclose">✕</button>
+  <h3 id="foodTitle">🍎 Что перекусим?</h3>
+  <div id="foodTabs">
+    <button class="food-tab active" data-ftab="snack">🍽️ Быстрый перекус</button>
+    <button class="food-tab" data-ftab="cook">🍳 Готовить</button>
+  </div>
+  <div id="foodSnack">
+    <div class="foods">
+      <button class="food-card" data-food="apple"><span class="fe">🍎</span><b>Яблоко</b><i>🍗+18 · 😊+2</i></button>
+      <button class="food-card" data-food="cake"><span class="fe">🍰</span><b>Торт</b><i>🍗+26 · 😊+8 · ⚡+4 · 🧼−4</i></button>
+      <button class="food-card" data-food="meat"><span class="fe">🍖</span><b>Мясцо</b><i>🍗+32 · ⚡+6</i></button>
+    </div>
+  </div>
+  <div id="foodCook" class="hidden">
+    <div id="cookPantry" class="cook-pantry"></div>
+    <div id="recipeList"></div>
+  </div>
+</div>
+
+<!-- Всплывающее меню: выбор игры -->
+<div class="popup hidden" id="playMenu">
+  <button class="pclose">✕</button>
+  <h3>🎮 Во что играем?</h3>
+  <div class="play-cards">
+    <button class="play-card" data-play="ball"><span class="fe">🎾</span><b>Мячик</b><i>Классика: гоняем мячик по комнате</i></button>
+    <button class="play-card" data-play="mouse"><span class="fe">🐭</span><b>Охота на мышку</b><i>4 перебежки · 😊+22 · ✨+15 · 🪙+3</i></button>
+    <button class="play-card" data-play="bird"><span class="fe">🐦</span><b>Охота на птичку</b><i>4 прыжка · 😊+25 · ✨+18 · 🪙+4</i></button>
+    <button class="play-card" data-play="butterflies"><span class="fe">🦋</span><b>Бабочки в парке</b><i>Ловим сачком · 😊+20 · ✨+15 · 🪙+3/+10</i></button>
+    <button class="play-card" data-play="bubbles"><span class="fe">🫧</span><b>Мыльные пузыри</b><i>20 секунд · 😊+18 · ✨+12 · 🪙+1 · ⚡−5</i></button>
+    <button class="play-card" data-play="hideseek"><span class="fe">🔍</span><b>Прятки в комнате</b><i>Найди 3 предмета · 😊+22 · ✨+15 · 🪙+4</i></button>
+  </div>
+</div>
+
+<!-- Всплывающее меню: обучение -->
+<div class="popup hidden" id="learnMenu">
+  <button class="pclose">✕</button>
+  <h3>📚 Обучение</h3>
+  <div id="learnTabs">
+    <button class="learn-tab active" data-learn="quiz">🔢 Задачки и трюки</button>
+    <button class="learn-tab" data-learn="stories">📖 Сказки и рассказы</button>
+    <button class="learn-tab" data-learn="geo">🌍 Кругозор</button>
+    <button class="learn-tab" data-learn="english">🇬🇧 Английский</button>
+  </div>
+  <div id="learnQuiz">
+    <div id="quizBlock">
+      <div id="quizMeta" class="qlabel"></div>
+      <div class="qlabel">Задачка:</div>
+      <div id="quizQ">…</div>
+      <div id="quizOpts"></div>
+      <div id="quizFeedback"></div>
+    </div>
+    <div class="qlabel tricks">Трюки:</div>
+    <div id="trickList"></div>
+  </div>
+  <div id="learnStories" class="hidden">
+    <div id="storyListWrap">
+      <div id="storyFilters"></div>
+      <div id="storyList"></div>
+    </div>
+    <div id="storyRead" class="hidden">
+      <div class="story-topbar">
+        <button id="storyBack" title="Назад к списку книг">← К списку</button>
+        <button id="storyFontMinus" title="Шрифт меньше">А−</button>
+        <button id="storyFontPlus" title="Шрифт больше">А+</button>
+        <button id="storySpeak">🔊 Слушать</button>
+      </div>
+      <div class="book-page">
+        <h4 id="storyTitle"></h4>
+        <div class="by" id="storyAuthor"></div>
+        <div id="storyText"></div>
+      </div>
+      <button id="storyDone" class="kids-btn">✨ Я дочитал рассказ!</button>
+    </div>
+  </div>
+  <div id="learnGeo" class="hidden">
+    <div id="geoCats">
+      <button class="geo-cat" data-geo="russia">🇷🇺 Россия</button>
+      <button class="geo-cat" data-geo="capitals">🌍 Столицы</button>
+      <button class="geo-cat" data-geo="flags">🚩 Флаги</button>
+      <button class="geo-cat" data-geo="nature">🐾 Животные и Космос</button>
+    </div>
+    <div id="geoCard">
+      <div id="geoStreak" class="geo-streak">🔥 Серия: 0</div>
+      <div id="geoFlag" class="geo-flag hidden"></div>
+      <div id="geoQ" class="geo-q">👆 Выбери категорию!</div>
+      <div id="geoOpts" class="geo-opts"></div>
+      <div id="geoFact" class="geo-fact"></div>
+    </div>
+  </div>
+  <div id="learnEnglish" class="hidden">
+    <div id="engModes">
+      <button class="eng-mode active" data-eng="baby">🧸 Слова и картинки</button>
+      <button class="eng-mode" data-eng="school">🎒 Перевод и Собери слово</button>
+    </div>
+    <div id="engCard">
+      <div id="engStreak" class="geo-streak">🔥 Серия: 0</div>
+      <div id="engBody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Всплывающее меню: детский развивающий режим -->
+<div class="popup hidden" id="kidsMenu">
+  <button class="pclose">✕</button>
+  <h3 id="kidsTitle">🧸 Малышам</h3>
+  <div id="kidsAgeSwitch">
+    <button class="kids-age active" data-age="baby" title="Простые правила и озвучка слов">🧸 Малышам</button>
+    <button class="kids-age" data-age="school" title="Задачи посложнее и повышенная награда">🎒 Школьникам</button>
+  </div>
+  <div id="kidsTabs">
+    <button class="kids-tab active" data-kid="azbuka">🔤 Азбука и Слова</button>
+    <button class="kids-tab" data-kid="piano">🎹 Пианино</button>
+    <button class="kids-tab" data-kid="memory">🃏 Мемори</button>
+    <button class="kids-tab" data-kid="coloring">🎨 Раскраска</button>
+    <button class="kids-tab" data-kid="puzzle">🧩 Пазлы</button>
+    <button class="kids-tab" data-kid="blocks">🧱 Кубики</button>
+  </div>
+  <div id="kidsBody"></div>
+</div>
+
+<!-- Всплывающее меню: магазин и гардероб -->
+<div class="popup hidden" id="shopMenu">
+  <button class="pclose">✕</button>
+  <h3>🛍️ Магазин <span id="shopCoins" class="shop-coins">0</span> 🪙</h3>
+  <div class="shop-hint">Монетки падают на прогулках в парке 🌳</div>
+  <div id="shopTabs" class="shop-tabs"></div>
+  <div id="shopList" class="shop-grid shop-scroll"></div>
+</div>
+
+<!-- Всплывающее меню: достижения -->
+<div class="popup hidden" id="achMenu">
+  <button class="pclose">✕</button>
+  <h3>🏆 Достижения <span id="achSummary" class="ach-summary"></span></h3>
+  <div id="achList" class="ach-list"></div>
+</div>
+
+<!-- Всплывающее меню: дела на день (ежедневные задания от питомца) -->
+<div class="popup hidden" id="dailyMenu">
+  <button class="pclose">✕</button>
+  <h3>📋 Дела на день с питомцем</h3>
+  <div class="daily-hint">Выполни все 3 дела сегодня и получи сундучок +60 🪙!</div>
+  <div id="dailyList" class="daily-list"></div>
+  <button id="dailyBonusBtn" class="daily-bonus hidden">🎁 Забрать сундучок дня (+60 🪙)</button>
+  <div id="dailyBonusDone" class="daily-bonus-done hidden">🎁 Сундучок дня уже получен! Новые дела — завтра 💤</div>
+</div>
+
+<!-- Всплывающее меню: сад и огород (выбор семян / саженца дерева) -->
+<div class="popup hidden" id="seedMenu">
+  <button class="pclose">✕</button>
+  <h3><span id="seedTitle">🌱 Выбери семена для грядки</span> · <span id="seedCoins" class="shop-coins">0</span> 🪙</h3>
+  <div id="seedActions"></div>
+  <div id="seedList" class="shop-grid shop-scroll"></div>
+</div>
+
+<!-- Всплывающее окно: Помощь и Об игре -->
+<div class="popup hidden" id="helpMenu">
+  <button class="pclose">✕</button>
+  <h3>❓ Помощь и Об игре</h3>
+  <div id="helpTabs">
+    <button class="help-tab active" data-help="controls">🎮 Управление и Уход</button>
+    <button class="help-tab" data-help="park">🌳 Парк</button>
+    <button class="help-tab" data-help="kitchen">🍳 Кухня и Герои</button>
+    <button class="help-tab" data-help="study">📚 Учёба и Об игре</button>
+  </div>
+  <div id="helpBody" class="help-scroll">
+
+    <div class="help-pane" data-help-pane="controls">
+      <h4>🎮 Управление и Уход</h4>
+      <p class="help-p">Как управлять:</p>
+      <ul class="help-list">
+        <li>🖱️ <b>ЛКМ</b> (зажать и вести) — вращать камеру вокруг питомца;</li>
+        <li>🔍 <b>Колёсико</b> — приближать и отдалёывать камеру;</li>
+        <li>🐾 <b>Клик по питомцу</b> — погладить: поднимает настроение 😊;</li>
+        <li>📺 <b>Клик по экрану ТВ</b> — переключать каналы;</li>
+        <li>☀️/🌙 <b>Клик по часам</b> вверху — плавно перемотать время вперёд;</li>
+        <li>✏️ <b>Клик по имени</b> питомца в панели слева — переименовать друга.</li>
+      </ul>
+      <p class="help-p">Шесть шкал состояния всегда перед глазами (слева сверху):</p>
+      <ul class="help-list">
+        <li>🍗 <b>Сытость</b> — корми питомца, иначе шкала падает;</li>
+        <li>💧 <b>Жажда</b> — не забывай поить;</li>
+        <li>😊 <b>Настроение</b> — растёт от игр, ласки и достижений;</li>
+        <li>⚡ <b>Энергия</b> — восстанавливается во сне 🌙;</li>
+        <li>🧠 <b>Интеллект</b> — растёт на задачках и занятиях;</li>
+        <li>🫧 <b>Чистота</b> — за питомцем нужно убирать;</li>
+        <li>❤️ <b>Здоровье</b> — береги его от болезней;</li>
+        <li>🐠 <b>Сытость рыбок</b> — в аквариуме живёт свой маленький питомец: корми и рыбок!</li>
+      </ul>
+      <p class="help-p">Болезни и самостоятельность:</p>
+      <ul class="help-list">
+        <li>😷 Если <b>Сытость, Жажда или Энергия</b> упадут критически низко, есть шанс 50/50, что питомец заболеет;</li>
+        <li>💊 заболевшего друга лечи кнопкой <b>«💊 Лечить»</b> на панели действий;</li>
+        <li>🌟 Когда все шкалы полны и питомцу ничего не нужно, он становится <b>самостоятельным</b>: гуляет, играет и учится сам!</li>
+      </ul>
+    </div>
+
+    <div class="help-pane hidden" data-help-pane="park">
+      <h4>🌳 Парк: Сад, Рыбалка и Пасека</h4>
+      <p class="help-p">В парке с питомцем живёт целая ферма:</p>
+      <ul class="help-list">
+        <li>🌳 <b>«🌳 Выгул»</b> — отправься с питомцем на прогулку в парк: по дороге падают монетки 🪙, а настроение и опыт растут;</li>
+        <li>🎣 <b>«🎣 Рыбалка»</b> — на пруду лови рыбу (она попадёт в кладовую 🧺), а иногда вместе с ней всплывают сундучки с монетками;</li>
+        <li>🌱 <b>«🌱 Сад и огород»</b> — на грядке можно вырастить <b>6 культур</b> (морковка, клубничка, помидорка, подсолнух, арбуз и тыква): посади семечко, поливай — и урожай вдвое быстрее растёт и уходит в кладовую. На клумбе растёт <b>плодовое дерево</b> (6 видов): сажай, поливай и собирай спелые фрукты 🍎;</li>
+        <li>🍯 <b>«🍯 Пасека»</b> — поливай цветы на пасеке: пчёлы прилетают нектар, и ты собираешь свежий мёд для рецептов и перекусов.</li>
+      </ul>
+      <p class="help-tip">🐝 <b>Совет:</b> если играть Пчёлкой Жужей, на пасеке действует бонус «свои среди своих» — за один сбор можно получить +3 баночки мёда!</p>
+    </div>
+
+    <div class="help-pane hidden" data-help-pane="kitchen">
+      <h4>🍳 Кухня, Магазин и Герои</h4>
+      <p class="help-p">Кладовая и магазин:</p>
+      <ul class="help-list">
+        <li>🧺 Урожай с грядок, улов с рыбалки и баночки мёда автоматически складываются в <b>кладовую</b>;</li>
+        <li>🛍️ В магазине открой вкладку <b>«🧺 Продукты»</b> и докупи за монетки то, чего не хватает;</li>
+        <li>🍎 Кнопка <b>«🍎 Кормить» → «🍳 Готовить»</b> — на кухне готовятся <b>14 рецептов</b>: от наваристой ухи до царского угощения 👑. Блюда сытнее простых круп и дают бонусы к шкалам!</li>
+      </ul>
+      <p class="help-p">Монетки, наряды и новые друзья:</p>
+      <ul class="help-list">
+        <li>🪙 Монетки падают на прогулках, за мини-игры, трюки, сундучки и выполненные «Дела на день»;</li>
+        <li>👒 В магазине — <b>6 категорий гардероба</b>: шляпы, очки, бороды, доспехи, оружие и цвета шерстки. Наряжай питомца как хочешь!</li>
+        <li>👫 Открывай новых друзей: <b>Кот Пуфик</b> 🐱 (бесплатно), <b>Пёсик Дружок</b> 🐶, <b>Зайка Попрыгайка</b> 🐰, <b>Пришелец Звёздик</b> 👽 и <b>Пчёлка Жужа</b> 🐝. Купленного друга можно сделать активным в любой момент — <b>весь прогресс сохраняется</b>!</li>
+      </ul>
+    </div>
+
+    <div class="help-pane hidden" data-help-pane="study">
+      <h4>📚 Учёба, Игры и Об игре</h4>
+      <p class="help-p">Игры и занятия:</p>
+      <ul class="help-list">
+        <li>🎾 <b>«🎾 Играть»</b> — 6 весёлых мини-игр: Мячик, Охота на мышку, Охота на птичку, Бабочки в парке, Мыльные пузыри и Прятки в комнате;</li>
+        <li>🧸 <b>«🧸 Малышам»</b> — детский центр с переключателем <b>«🧸 Малышам / 🎒 Школьникам»</b>: Азбука, Анаграммы, Пианино, Мемори, Раскраска, Раскраска по примерам, Пазлы 2×2 и 3×3 и 3D-Кубики;</li>
+        <li>📚 <b>«📚 Учить»</b> — 20 уровней математики до 5 класса и трюки; читалка с <b>40 сказками, рассказами, былинами, баснями и стихами</b> (с озвучкой); «🌍 Кругозор» (Россия, Столицы, Флаги, Животные и Космос) и «🇬🇧 Английский»;</li>
+        <li>📋 <b>«📋 Дела на день»</b> — три задания каждый день и сундучок с монетками; 🏆 <b>«🏆 Достижения»</b> — 16 наград за заботу о питомце.</li>
+      </ul>
+      <div class="help-about">
+        <b>ℹ️ Об игре</b><br>
+        <b>«Пуфик и его друзья 3D»</b> · версия <b>v1.0</b><br>
+        Игра создана для бесплатного распространения — на радость детям. Она работает локально, без интернета, и автоматически сохраняет весь прогресс. Играй с удовольствием! 🌟
+      </div>
+      <div class="help-transfer">
+        <b>💾 Перенос и резервная копия прогресса</b>
+        <div class="help-transfer-hint">Скачай сохранение на одном устройстве и загрузи на другом — ПК ↔ смартфон. Прогресс не потеряется!</div>
+        <div class="help-transfer-btns">
+          <button id="btnExportSave" class="dialog-btn">📤 Скачать сохранение</button>
+          <button id="btnImportSave" class="dialog-btn">📥 Загрузить сохранение</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Универсальное модальное окно: замены prompt() и confirm() -->
+<div id="dialogModal" class="hidden">
+  <div id="dialogCard">
+    <h4 id="dialogTitle"></h4>
+    <p id="dialogText"></p>
+    <input type="text" id="dialogInput" class="hidden" maxlength="20" autocomplete="off">
+    <div id="dialogBtns">
+      <button id="dialogCancel" class="dialog-btn">Отмена</button>
+      <button id="dialogOk" class="dialog-btn primary">Да</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="importFileInput" accept=".json,application/json" class="hidden">
+
+<!-- Тост: вынесен из #ui, чтобы показываться поверх всплывающих окон -->
+<div id="toast"></div>
+
+<!-- Уведомление о новом достижении -->
+<div id="achToast"></div>
+
+<div id="fade"></div>
+<div id="webglError" class="hidden">😿 Ваш браузер не поддерживает WebGL.<br>Попробуйте открыть игру в свежем Chrome, Edge или Firefox.</div>
+
+<script src="three.min.js"></script>
+<script src="OrbitControls.js"></script>
+<script src="stories.js"></script>
+<script src="geography.js"></script>
+<script src="english.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "pufik-friends-3d",
+  "version": "1.0.0",
+  "description": "Пуфик и его друзья 3D — Android-приложение (Capacitor + GitHub Actions)",
+  "private": true,
+  "scripts": {
+    "sync:web": "node build-www.js",
+    "add-android": "npx cap add android",
+    "sync": "npm run sync:web && npx cap sync android",
+    "open-android": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/android": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0"
+  }
+}
