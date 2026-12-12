@@ -7700,7 +7700,35 @@ function openAchMenu() {
 function openHelpMenu() {
   $('#backdrop').classList.remove('hidden');
   $('#helpMenu').classList.remove('hidden');
+  // при каждом открытии окна показываем первую вкладку «🌟 Об игре»
+  const firstTab = document.querySelector('.help-tab');
+  if (firstTab) {
+    document.querySelectorAll('.help-tab').forEach(x => x.classList.toggle('active', x === firstTab));
+    document.querySelectorAll('.help-pane').forEach(p =>
+      p.classList.toggle('hidden', p.dataset.helpPane !== firstTab.dataset.help));
+  }
   AudioSys.click();
+}
+
+// ---------- 💖 Поддержка проекта: добровольный сбор для родителей ----------
+// Ссылка на сбор в Сбербанк Онлайн; кнопки поддержки закрыты родительской
+// проверкой (простой пример на умножение), чтобы дети случайным тапом не
+// открывали внешние ссылки.
+const DONATE_URL = 'https://messenger.sbrf.ru/sl/7VEEhaYwEijKY3kLP';
+
+// Родительская проверка: случайный пример a × b (a: 12–19, b: 3–6).
+// true — ответ верный, false — неверный ответ или «Отмена».
+async function donateParentalGate() {
+  const a = 12 + Math.floor(Math.random() * 8);  // 12–19
+  const b = 3 + Math.floor(Math.random() * 4);   // 3–6
+  const pending = showPromptModal('🔒 Доступ только для родителей', '', 4);
+  $('#dialogText').textContent = `Сколько будет ${a} × ${b} = ?`;
+  $('#dialogOk').textContent = 'Ответить'; // вместо обычного «Сохранить»
+  const answer = await pending;
+  if (answer === null) { toast('Это раздел только для родителей 😊'); return false; }
+  if (parseInt(answer, 10) === a * b) return true;
+  toast('Это раздел только для родителей 😊');
+  return false;
 }
 
 function renderAchMenu() {
@@ -10167,6 +10195,30 @@ function bindUI() {
     document.querySelectorAll('.help-pane').forEach(p => p.classList.toggle('hidden', p.dataset.helpPane !== b.dataset.help));
     AudioSys.click();
   }));
+
+  // ---- 💖 Поддержка проекта (с родительской проверкой) ----
+  $('#btnDonateOpen').addEventListener('click', async () => {
+    if (!await donateParentalGate()) return;
+    window.open(DONATE_URL, '_blank', 'noopener');
+    toast('💖 Спасибо за поддержку развития игры!');
+  });
+  $('#btnDonateCopy').addEventListener('click', async () => {
+    if (!await donateParentalGate()) return;
+    try {
+      await navigator.clipboard.writeText(DONATE_URL);
+    } catch (e) {
+      // запасной вариант для WebView без Clipboard API: скрытый textarea + execCommand
+      const ta = document.createElement('textarea');
+      ta.value = DONATE_URL;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e2) { /* тишина */ }
+      document.body.removeChild(ta);
+    }
+    toast('📋 Ссылка на сбор скопирована! Спасибо за поддержку 💖');
+  });
 
   // ---- 💾 Перенос и резервная копия прогресса (экспорт/импорт файла сохранения) ----
   $('#btnExportSave').addEventListener('click', () => {

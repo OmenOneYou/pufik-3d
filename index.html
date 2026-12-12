@@ -219,14 +219,58 @@
   <button class="pclose">✕</button>
   <h3>❓ Помощь и Об игре</h3>
   <div id="helpTabs">
-    <button class="help-tab active" data-help="controls">🎮 Управление и Уход</button>
+    <button class="help-tab active" data-help="about">🌟 Об игре</button>
+    <button class="help-tab" data-help="controls">🎮 Управление и Уход</button>
     <button class="help-tab" data-help="park">🌳 Парк</button>
     <button class="help-tab" data-help="kitchen">🍳 Кухня и Герои</button>
     <button class="help-tab" data-help="study">📚 Учёба и Об игре</button>
   </div>
   <div id="helpBody" class="help-scroll">
 
-    <div class="help-pane" data-help-pane="controls">
+    <div class="help-pane" data-help-pane="about">
+      <div class="about-hero">
+        <div class="about-hero-title">🐾 Пуфик и его друзья 3D</div>
+        <div class="about-hero-ver">версия v1.0</div>
+        <div class="about-hero-text">Добрая, бесплатная и развивающая 3D-игра для детей
+          дошкольного и школьного возраста. Ухаживай за питомцем, играй, учись и
+          мечтай вместе с друзьями! 🌟</div>
+      </div>
+      <div class="about-cards">
+        <div class="about-card"><b>🐾 5 уникальных 3D-героев:</b> Кот Пуфик, Пёсик Дружок,
+          Пришелец Звёздик, Пчёлка Жужа и Зайка Попрыгайка — каждого можно наряжать в костюмы,
+          шляпы, очки и доспехи с полным сохранением прогресса.</div>
+        <div class="about-card"><b>🏡 Уютный дом и аквариум:</b> интерактивный телевизор с
+          мультфильмами, смена дня и ночи, собственный аквариум с рыбками и улитками.</div>
+        <div class="about-card"><b>🌳 Большой парк и хозяйство:</b> рыбалка на пруду, огород
+          на 6 культур, фруктовый сад с 6 видами деревьев и пасека со сбором цветочного мёда.</div>
+        <div class="about-card"><b>🍳 Кухня и 14 рецептов:</b> кладовая продуктов, продуктовая
+          лавка и готовка настоящих блюд (уха, супы, салаты, пироги и смузи).</div>
+        <div class="about-card"><b>🎮 6 весёлых мини-игр:</b> мячик, охота на мышку и птичку,
+          мыльные пузыри, ловля бабочек сачком и прятки предметов в комнате.</div>
+        <div class="about-card"><b>📚 Развивающий центр (для малышей и 1–5 классов):</b> Азбука
+          с озвучкой и анаграммы, раскраска и раскраска по примерам, пазлы (2×2 и 3×3), пианино,
+          мемори, 3D-кубики, 20 уровней математики, 40 книг и стихов с голосовой озвучкой,
+          «Кругозор» и тренажёр английского языка.</div>
+        <div class="about-card"><b>🏆 Награды и дела на день:</b> 16 достижений и ежедневные
+          задания от питомца.</div>
+      </div>
+      <div class="about-safe">🛡️ <b>Безопасно для детей:</b> игра распространяется бесплатно —
+        на радость детям, не содержит рекламы и встроенных покупок, работает офлайн на ПК и
+        Android и позволяет переносить сохранения в файл (кнопки переноса прогресса — во
+        вкладке «📚 Учёба и Об игре»).</div>
+      <div class="about-donate">
+        <b>💖 Поддержать развитие игры (для родителей)</b>
+        <div class="about-donate-hint">Игра полностью бесплатна и без рекламы. Если вам и вашим
+          детям понравился проект, вы можете добровольно поддержать выход новых героев, локаций
+          и сказок.</div>
+        <div class="about-donate-btns">
+          <button id="btnDonateOpen" class="dialog-btn primary">💖 Поддержать (Сбербанк)</button>
+          <button id="btnDonateCopy" class="dialog-btn">📋 Скопировать ссылку</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="help-pane hidden" data-help-pane="controls">
       <h4>🎮 Управление и Уход</h4>
       <p class="help-p">Как управлять:</p>
       <ul class="help-list">
