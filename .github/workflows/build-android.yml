@@ -36,24 +36,52 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Фирменная иконка Пуфика во всех размерах Android
+      - name: Фирменная иконка Пуфика во всех размерах Android (Pillow)
         run: |
-          # Заменяем стандартные иконки Capacitor на нашу icon.png (ImageMagick
-          # предустановлен на ubuntu-раннере): все плотности + адаптивный foreground.
-          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
-            dir="android/app/src/main/res/mipmap-${d%%:*}"
-            size="${d##*:}"
-            if [ -d "$dir" ]; then
-              convert icon.png -resize ${size}x${size} "$dir/ic_launcher.png"
-              convert icon.png -resize ${size}x${size} "$dir/ic_launcher_round.png"
-              echo "иконка ${size}x${size} -> $dir"
-            fi
-          done
-          # Адаптивные иконки Android 8+: foreground 432×432
-          mkdir -p android/app/src/main/res/drawable
-          convert icon.png -resize 432x432 android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
-          convert icon.png -resize 432x432 android/app/src/main/res/drawable/ic_launcher_foreground.png
-          echo "foreground 432x432 добавлен (mipmap-xxxhdpi + drawable)"
+          python3 -m pip install --quiet Pillow
+          python3 - <<'PY'
+          import os
+          from PIL import Image
+
+          src = Image.open('icon.png').convert('RGBA')
+          base = 'android/app/src/main/res'
+
+          def resize(sz):
+              return src.resize((sz, sz), Image.Resampling.LANCZOS)
+
+          # 1) Обычные иконки launcher для всех плотностей
+          densities = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
+          for d, sz in densities.items():
+              folder = os.path.join(base, 'mipmap-' + d)
+              if not os.path.isdir(folder):
+                  print('пропуск (нет папки):', folder)
+                  continue
+              for name in ('ic_launcher.png', 'ic_launcher_round.png'):
+                  p = os.path.join(folder, name)
+                  if os.path.isfile(p):
+                      resize(sz).save(p)
+                      print(f'{name} {sz}x{sz} -> {folder}')
+
+          # 2) Адаптивные иконки Android 8+: foreground 108dp по плотностям.
+          #    Заменяем везде, где файл уже существует (os.walk), в своём размере.
+          fg = {'mipmap-mdpi': 108, 'mipmap-hdpi': 162, 'mipmap-xhdpi': 216,
+                'mipmap-xxhdpi': 324, 'mipmap-xxxhdpi': 432}
+          found = 0
+          for root_dir, _dirs, files in os.walk(base):
+              if 'ic_launcher_foreground.png' not in files:
+                  continue
+              rel = os.path.relpath(root_dir, base)
+              sz = 432  # папка без плотности (drawable, drawable-nodpi) — максимальный
+              for key, v in fg.items():
+                  if rel == key or rel == key.replace('mipmap-', 'drawable-') or rel.startswith(key + '-'):
+                      sz = v
+                      break
+              p = os.path.join(root_dir, 'ic_launcher_foreground.png')
+              resize(sz).save(p)
+              found += 1
+              print(f'ic_launcher_foreground.png {sz}x{sz} -> {root_dir}')
+          print('foreground заменён в', found, 'папках')
+          PY
 
       - name: Полный экран и все ориентации экрана
         run: |
