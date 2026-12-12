@@ -103,6 +103,7 @@
     <button class="learn-tab" data-learn="stories">📖 Сказки и рассказы</button>
     <button class="learn-tab" data-learn="geo">🌍 Кругозор</button>
     <button class="learn-tab" data-learn="english">🇬🇧 Английский</button>
+    <button class="learn-tab" data-learn="history">🏛️ История</button>
   </div>
   <div id="learnQuiz">
     <div id="quizBlock">
@@ -158,6 +159,36 @@
     <div id="engCard">
       <div id="engStreak" class="geo-streak">🔥 Серия: 0</div>
       <div id="engBody"></div>
+    </div>
+  </div>
+  <div id="learnHistory" class="hidden">
+    <div id="histModes">
+      <button class="hist-mode active" data-hist="lessons">📖 Уроки по эпохам</button>
+      <button class="hist-mode" data-hist="quiz">🎯 Викторина</button>
+    </div>
+    <div id="histLessons">
+      <div id="histLessonList"></div>
+      <div id="histLessonRead" class="hidden">
+        <div class="hist-topbar">
+          <button id="histBack">← К эпохам</button>
+          <button id="histSpeak">🔊 Прослушать урок</button>
+        </div>
+        <div class="book-page">
+          <h4 id="histLessonTitle"></h4>
+          <div class="by" id="histLessonEra"></div>
+          <div id="histLessonBody"></div>
+        </div>
+        <button id="histDone" class="kids-btn">✨ Урок изучен! (+12 🧠, +8 🪙)</button>
+      </div>
+    </div>
+    <div id="histQuiz" class="hidden">
+      <div id="histFilters"></div>
+      <div id="histQuizCard">
+        <div id="histStreak" class="geo-streak">🔥 Серия: 0</div>
+        <div id="histQ" class="geo-q">👆 Выбери эпоху!</div>
+        <div id="histOpts" class="geo-opts"></div>
+        <div id="histFact" class="geo-fact"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -384,6 +415,7 @@
 <script src="stories.js"></script>
 <script src="geography.js"></script>
 <script src="english.js"></script>
+<script src="history.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

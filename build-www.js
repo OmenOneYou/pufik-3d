@@ -11,6 +11,7 @@ const FILES = [
   'stories.js',
   'geography.js',
   'english.js',
+  'history.js',
   'three.min.js',
   'OrbitControls.js',
   'icon.png'

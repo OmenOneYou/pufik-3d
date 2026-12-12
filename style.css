@@ -210,13 +210,15 @@ body.asleep .abtn:not(#btnSleep) { opacity: 0.35; pointer-events: none; }
 .trick i { font-style: normal; font-size: 11px; opacity: 0.65; }
 .trick.locked { opacity: 0.5; }
 
-/* ---- Читалка: вкладки «Задачки и трюки» / «Сказки и рассказы» ---- */
+/* ---- Читалка: вкладки «Задачки и трюки» / «Сказки и рассказы» / … / «🏛️ История» ---- */
 #learnMenu { width: min(560px, 94vw); max-height: 92vh; overflow-y: auto; scrollbar-width: thin; }
-#learnTabs { display: flex; gap: 8px; margin-bottom: 14px; }
+/* пять вкладок красиво переносятся на телефоны: flex-wrap + гибкая ширина */
+#learnTabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .learn-tab {
-  flex: 1; padding: 11px 8px; border: none; border-radius: 14px; cursor: pointer;
+  flex: 1 1 130px; min-width: 110px; padding: 11px 8px; border: none; border-radius: 14px; cursor: pointer;
   background: rgba(255, 255, 255, 0.1); color: #fff;
   font-size: 14px; font-weight: 800; font-family: inherit; transition: all 0.15s;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
 }
 .learn-tab:hover { background: rgba(255, 255, 255, 0.22); transform: translateY(-2px); }
 .learn-tab.active { background: linear-gradient(135deg, #ff9f43, #ff6bcb); }
@@ -352,6 +354,59 @@ svg.geo-flag {
 #storyText p:last-child { margin-bottom: 0; }
 #storyDone { width: 100%; margin-top: 12px; }
 #storyDone:disabled { opacity: 0.6; transform: none; cursor: default; }
+
+/* ---- Вкладка «🏛️ История»: уроки по эпохам и викторина ---- */
+#histModes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.hist-mode {
+  padding: 7px 13px; border: none; border-radius: 999px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.1); color: #fff;
+  font-size: 12px; font-weight: 700; font-family: inherit; transition: all 0.15s;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+.hist-mode:hover { background: rgba(255, 255, 255, 0.22); }
+.hist-mode.active { background: linear-gradient(135deg, #ffd76a, #e17055); }
+
+#histLessonList {
+  max-height: 52vh; overflow-y: auto; scrollbar-width: thin; padding-right: 4px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.hist-era-card {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: none; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08); color: #fff; cursor: pointer; font-family: inherit;
+  text-align: left; transition: all 0.15s; width: 100%;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+.hist-era-card:hover { background: rgba(255, 255, 255, 0.18); transform: translateY(-2px); }
+.hist-era-card .he { font-size: 27px; }
+.hist-era-card .ht { flex: 1; min-width: 0; }
+.hist-era-card .ht b { display: block; font-size: 14px; }
+.hist-era-card .ht i { font-style: normal; font-size: 11px; opacity: 0.65; }
+.hist-era-card .hmark { font-size: 11px; font-weight: 700; color: #7bed9f; white-space: nowrap; }
+
+.hist-topbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.hist-topbar button {
+  border: none; border-radius: 12px; cursor: pointer; padding: 9px 13px;
+  background: rgba(255, 255, 255, 0.12); color: #fff;
+  font-size: 13px; font-weight: 700; font-family: inherit; transition: all 0.15s;
+}
+.hist-topbar button:hover { background: rgba(255, 255, 255, 0.24); }
+#histSpeak.speaking { background: linear-gradient(135deg, #ffd76a, #e17055); }
+#histLessonBody { max-height: 38vh; overflow-y: auto; scrollbar-width: thin; line-height: 1.55; font-size: 15px; }
+#histLessonBody p { margin: 0 0 0.85em; }
+#histLessonBody p:last-child { margin-bottom: 0; }
+/* крупные выделенные даты и века внутри урока */
+.hist-date {
+  color: #a0431e; font-weight: 800; font-size: 1.08em;
+  background: rgba(224, 130, 60, 0.18); border-radius: 6px; padding: 0 4px; white-space: nowrap;
+}
+#histDone { width: 100%; margin-top: 12px; }
+#histDone:disabled { opacity: 0.6; transform: none; cursor: default; }
+
+#histFilters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+#histQuizCard {
+  padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.06);
+}
+#histOpts .opt { flex: 1 1 30%; min-width: 110px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 
 /* ---- Развивающий центр: «Малышам» / «Школьникам» ---- */
 #kidsMenu { width: min(480px, 94vw); max-height: 90vh; overflow-y: auto; scrollbar-width: thin; }

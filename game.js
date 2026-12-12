@@ -183,10 +183,11 @@ const state = {
   ownedChars: ['pufik'], // купленные персонажи: 'pufik' (с самого начала), 'buba' Зайка Попрыгайка за 5000 🪙, 'dns' Звёздик за 3500 🪙, 'dog' за 2000 🪙, 'bee' Пчёлка Жужа за 4000 🪙
   activeChar: 'pufik',   // текущий персонаж, которого показываем в комнате
   readStories: [],       // читалка: id рассказов, которые дочитаны до конца (см. stories.js)
+  readHistory: [],       // «🏛️ История»: id исторических уроков, изученных до конца (см. history.js)
   unlockedAch: [],       // достижения: id открытых (см. ACHIEVEMENTS)
   achSeen: [],           // достижения, которые игрок уже смотрел в окне «Достижения» (для счётчика-бейджа)
   // счётчики прогресса для достижений: сколько всего сделано за игру
-  counters: { fishCaught: 0, rareCatch: 0, mathSolved: 0, geoBestStreak: 0, shopBuys: 0, cleanCount: 0, feedFishCount: 0, petCount: 0, englishSolved: 0, gardenHarvests: 0, treeGrown: 0, dishesCooked: 0, honeyCollected: 0 },
+  counters: { fishCaught: 0, rareCatch: 0, mathSolved: 0, geoBestStreak: 0, shopBuys: 0, cleanCount: 0, feedFishCount: 0, petCount: 0, englishSolved: 0, gardenHarvests: 0, treeGrown: 0, dishesCooked: 0, honeyCollected: 0, histSolved: 0 },
   // 🌱 сад и огород: три лунки в грядке и одно плодовое дерево в клумбе
   garden: [
     { crop: null, stage: 0, watered: false, progress: 0 },
@@ -402,6 +403,7 @@ function saveGame() {
     sick: state.sick, fishHunger: state.fishHunger, kidsAge: state.kidsAge,
     ownedChars: state.ownedChars, activeChar: state.activeChar,
     readStories: state.readStories,
+    readHistory: state.readHistory,
     unlockedAch: state.unlockedAch, achSeen: state.achSeen, counters: state.counters,
     garden: state.garden, tree: state.tree,
     pantry: state.pantry,
@@ -450,11 +452,14 @@ function loadGame() {
       // читалка: старые сохранения не знают про readStories — лечим дефолтом и чистим неизвестные id
       const STORY_IDS = (window.STORIES || []).map(s => s.id);
       state.readStories = Array.isArray(d.readStories) ? d.readStories.filter(id => STORY_IDS.includes(id)) : [];
+      // история: старые сохранения не знают про readHistory — лечим дефолтом и чистим неизвестные id уроков
+      const HIST_IDS = ((window.HISTORY_DATA && window.HISTORY_DATA.lessons) || []).map(l => l.id);
+      state.readHistory = Array.isArray(d.readHistory) ? d.readHistory.filter(id => HIST_IDS.includes(id)) : [];
       // достижения: старые сохранения не знают про unlockedAch/achSeen/counters — лечим дефолтами
       const ACH_IDS = ACHIEVEMENTS.map(a => a.id);
       state.unlockedAch = Array.isArray(d.unlockedAch) ? d.unlockedAch.filter(id => ACH_IDS.includes(id)) : [];
       state.achSeen = Array.isArray(d.achSeen) ? d.achSeen.filter(id => state.unlockedAch.includes(id)) : [];
-      const DEF_COUNTERS = { fishCaught: 0, rareCatch: 0, mathSolved: 0, geoBestStreak: 0, shopBuys: 0, cleanCount: 0, feedFishCount: 0, petCount: 0, englishSolved: 0, gardenHarvests: 0, treeGrown: 0, dishesCooked: 0, honeyCollected: 0 };
+      const DEF_COUNTERS = { fishCaught: 0, rareCatch: 0, mathSolved: 0, geoBestStreak: 0, shopBuys: 0, cleanCount: 0, feedFishCount: 0, petCount: 0, englishSolved: 0, gardenHarvests: 0, treeGrown: 0, dishesCooked: 0, honeyCollected: 0, histSolved: 0 };
       state.counters = Object.assign({}, DEF_COUNTERS);
       if (d.counters && typeof d.counters === 'object') {
         for (const k of Object.keys(DEF_COUNTERS)) {
@@ -5833,12 +5838,15 @@ function getStories() { return Array.isArray(window.STORIES) ? window.STORIES : 
 function syncLearnMenu() {
   clearTimeout(geoTimer);
   clearTimeout(engTimer);
+  clearTimeout(histTimer);
+  stopHistAudio(); // озвучка урока не должна звучать при смене вкладки
   document.querySelectorAll('#learnTabs .learn-tab').forEach(b =>
     b.classList.toggle('active', b.dataset.learn === learnTab));
   $('#learnQuiz').classList.toggle('hidden', learnTab !== 'quiz');
   $('#learnStories').classList.toggle('hidden', learnTab !== 'stories');
   $('#learnGeo').classList.toggle('hidden', learnTab !== 'geo');
   $('#learnEnglish').classList.toggle('hidden', learnTab !== 'english');
+  $('#learnHistory').classList.toggle('hidden', learnTab !== 'history');
   if (learnTab === 'quiz') {
     renderQuiz();
     renderTricks();
@@ -5849,6 +5857,8 @@ function syncLearnMenu() {
     renderGeo();
   } else if (learnTab === 'english') {
     renderEnglish();
+  } else if (learnTab === 'history') {
+    renderHistory();
   }
 }
 
@@ -5993,6 +6003,265 @@ function finishStory() {
   setTimeout(() => { btn.disabled = false; }, 1200);
 }
 
+// ============================================================
+// ---------- Вкладка «🏛️ История»: уроки и викторина ----------
+// ============================================================
+// База уроков и вопросов лежит в history.js (window.HISTORY_DATA).
+// Изученные уроки — в state.readHistory; счётчик верных ответов — state.counters.histSolved.
+let histMode = 'lessons';  // режим вкладки: 'lessons' — уроки по эпохам, 'quiz' — викторина
+let histLesson = null;     // урок, открытая сейчас на экране чтения
+let histSpeaking = false;  // идёт ли озвучка урока
+let histFilter = 'all';    // фильтр викторины: 'all' | id эпохи
+let histStreak = 0;        // серия правильных ответов подряд
+let histLock = false;      // блокировка кнопок во время показа ответа
+let histCurrent = null;    // текущий вопрос викторины
+let histTimer = null;      // таймер перехода к следующему вопросу
+let histLastIdx = -1;      // индекс последнего заданного вопроса (чтобы не повторять его)
+
+function histData() {
+  return (window.HISTORY_DATA && typeof window.HISTORY_DATA === 'object') ? window.HISTORY_DATA : {};
+}
+function histLessons() {
+  return Array.isArray(histData().lessons) ? histData().lessons : [];
+}
+function histQuiz() {
+  return Array.isArray(histData().quiz) ? histData().quiz : [];
+}
+// короткие подписи эпох для фильтров и карточек
+const HIST_ERAS = [
+  { id: 'all', label: '🕰️ Все эпохи' },
+  { id: 'ancient_rus', label: '🛡️ Древняя Русь' },
+  { id: 'moscow_tsardom', label: '🏰 Московское царство' },
+  { id: 'russian_empire', label: '👑 Российская империя' },
+];
+
+// отрисовать вкладку «🏛️ История» по текущему режиму
+function renderHistory() {
+  document.querySelectorAll('#histModes .hist-mode').forEach(b =>
+    b.classList.toggle('active', b.dataset.hist === histMode));
+  $('#histLessons').classList.toggle('hidden', histMode !== 'lessons');
+  $('#histQuiz').classList.toggle('hidden', histMode !== 'quiz');
+  if (histMode === 'lessons') renderHistLessonList();
+  else renderHistQuiz();
+}
+
+// список карточек эпох
+function renderHistLessonList() {
+  stopHistAudio();
+  histLesson = null;
+  $('#histLessonList').classList.remove('hidden');
+  $('#histLessonRead').classList.add('hidden');
+  const list = $('#histLessonList');
+  list.innerHTML = '';
+  const lessons = histLessons();
+  if (!lessons.length) {
+    const empty = document.createElement('div');
+    empty.className = 'qlabel';
+    empty.textContent = 'Уроков пока нет — добавь их в history.js 📜';
+    list.appendChild(empty);
+    return;
+  }
+  for (const l of lessons) {
+    const read = state.readHistory.includes(l.id);
+    const card = document.createElement('button');
+    card.className = 'hist-era-card';
+    card.innerHTML =
+      `<span class="he">${l.emoji}</span>` +
+      `<span class="ht"><b>${l.era}</b><i>${l.title}</i></span>` +
+      (read ? '<span class="hmark">Изучено ✓</span>' : '');
+    card.addEventListener('click', () => openHistLesson(l.id));
+    list.appendChild(card);
+  }
+}
+
+// крупные даты внутри абзаца: экранируем HTML и подсвечиваем годы/века
+function histDateHTML(text) {
+  const esc = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // годы: «862 году», «1380 год», «1237–1241 годах»… и римские века: «IX век»
+  return esc.replace(/(?:\d{3,4}(?:\s*[–—-]\s*\d{2,4})?\s*(?:го[ду]|г\.|вв?\.)|(?:VIII|IX|X|XI|XII|XIII|XIV|XV|XVI|XVII|XVIII|XIX|XX)\s*в(?:ек|е|в)?\.?)/g,
+    m => `<span class="hist-date">${m}</span>`);
+}
+
+// открыть подробный урок-конспект
+function openHistLesson(id) {
+  const l = histLessons().find(x => x.id === id);
+  if (!l) return;
+  histLesson = l;
+  stopHistAudio();
+  AudioSys.click();
+  $('#histLessonList').classList.add('hidden');
+  $('#histLessonRead').classList.remove('hidden');
+  $('#histLessonTitle').textContent = `${l.emoji} ${l.title}`;
+  $('#histLessonEra').textContent = l.era;
+  const box = $('#histLessonBody');
+  box.innerHTML = '';
+  for (const para of l.paras) {
+    const p = document.createElement('p');
+    p.innerHTML = histDateHTML(para); // даты внутри абзацев подсвечены крупно
+    box.appendChild(p);
+  }
+  box.scrollTop = 0;
+}
+
+function closeHistView() {
+  stopHistAudio();
+  histLesson = null;
+  $('#histLessonRead').classList.add('hidden');
+  $('#histLessonList').classList.remove('hidden');
+  renderHistLessonList();
+}
+
+function setHistSpeakBtn() {
+  const b = $('#histSpeak');
+  if (!b) return;
+  b.textContent = histSpeaking ? '⏹️ Стоп' : '🔊 Прослушать урок';
+  b.classList.toggle('speaking', histSpeaking);
+}
+
+function stopHistAudio() {
+  histSpeaking = false;
+  try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) { /* нет синтеза — ок */ }
+  setHistSpeakBtn();
+}
+
+// озвучка урока: заголовок с эпохой, затем абзацы (синтез читает очередь подряд)
+function toggleHistAudio() {
+  if (histSpeaking) { stopHistAudio(); return; }
+  if (!histLesson) return;
+  if (!('speechSynthesis' in window)) { toast('🔇 В этом браузере нет голосовой озвучки'); return; }
+  try { window.speechSynthesis.cancel(); } catch (e) { /* ок */ }
+  const l = histLesson;
+  const parts = [`«${l.title}». Эпоха: ${l.era}.`, ...l.paras];
+  histSpeaking = true;
+  setHistSpeakBtn();
+  parts.forEach((chunk, i) => {
+    const u = new SpeechSynthesisUtterance(chunk);
+    u.lang = 'ru-RU';
+    u.rate = 0.95;
+    u.pitch = 1.1;
+    try {
+      const voices = window.speechSynthesis.getVoices();
+      const ru = voices.find(v => (v.lang || '').toLowerCase().startsWith('ru'));
+      if (ru) u.voice = ru;
+    } catch (e) { /* голоса недоступны — стандартный */ }
+    if (i === parts.length - 1) {
+      u.onend = () => { histSpeaking = false; setHistSpeakBtn(); };
+      u.onerror = () => { histSpeaking = false; setHistSpeakBtn(); };
+    }
+    window.speechSynthesis.speak(u);
+  });
+}
+
+// «✨ Урок изучен!»: +12 интеллекта, +8 🪙; при первом изучении — отметка «Изучено ✓»
+function finishHistLesson() {
+  if (!histLesson) return;
+  const l = histLesson;
+  const first = !state.readHistory.includes(l.id);
+  if (first) state.readHistory.push(l.id);
+  state.coins += 8;
+  addStat('intellect', 12);
+  addXp(8);
+  AudioSys.happy();
+  AudioSys.coin();
+  heartBurst(headWorldPos(), 6);
+  updateUI();
+  saveGame();
+  checkAchievements(); // достижение «🏛️ Юный историк»
+  toast(first ? `🏛️ Урок «${l.era}» изучен! +12 🧠, +8 🪙` : `📜 Повторение урока: +8 🪙`);
+  const btn = $('#histDone');
+  btn.disabled = true;
+  setTimeout(() => { btn.disabled = false; }, 1200);
+}
+
+function updateHistStreak() {
+  const el = $('#histStreak');
+  if (el) el.textContent = `🔥 Серия: ${histStreak}`;
+}
+
+// отрисовать викторину: фильтры эпох + карточка с вопросом
+function renderHistQuiz() {
+  clearTimeout(histTimer);
+  histLock = false;
+  const filters = $('#histFilters');
+  filters.innerHTML = '';
+  for (const f of HIST_ERAS) {
+    const btn = document.createElement('button');
+    btn.className = 'story-filter' + (histFilter === f.id ? ' active' : '');
+    btn.textContent = f.label;
+    btn.addEventListener('click', () => {
+      if (histFilter === f.id) return;
+      histFilter = f.id;
+      AudioSys.click();
+      renderHistQuiz();
+    });
+    filters.appendChild(btn);
+  }
+  const factEl = $('#histFact');
+  factEl.textContent = '';
+  factEl.style.color = '';
+  const pool = histQuiz().filter(q => histFilter === 'all' || q.era === histFilter);
+  if (!pool.length) {
+    $('#histQ').textContent = '🙈 Вопросов нет — добавь их в history.js';
+    $('#histOpts').innerHTML = '';
+    updateHistStreak();
+    return;
+  }
+  let i = Math.floor(Math.random() * pool.length);
+  let guard = 0;
+  while (pool.length > 1 && i === histLastIdx && guard++ < 12) i = Math.floor(Math.random() * pool.length);
+  histLastIdx = i;
+  const q = pool[i];
+  histCurrent = q;
+  $('#histQ').textContent = `${q.emoji || ''} ${q.q}`.trim();
+  const box = $('#histOpts');
+  box.innerHTML = '';
+  for (const v of shuffleArr(q.opts.slice())) {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.textContent = v;
+    btn.addEventListener('click', () => answerHist(v, btn));
+    box.appendChild(btn);
+  }
+  updateHistStreak();
+}
+
+// ответ на вопрос викторины по истории
+function answerHist(v, btn) {
+  if (histLock || !histCurrent) return;
+  histLock = true;
+  const factEl = $('#histFact');
+  const correct = (v === histCurrent.ans);
+  for (const b of $('#histOpts').children) {
+    if (b.textContent === histCurrent.ans) b.classList.add('ok');
+    else if (b === btn && !correct) b.classList.add('bad');
+  }
+  if (state.sound) speak(histCurrent.ans); // озвучиваем правильный ответ
+  if (correct) {
+    histStreak++;
+    state.counters.histSolved++;
+    factEl.textContent = `✅ Верно! ${histCurrent.fact}`;
+    factEl.style.color = '#7bed9f';
+    state.coins += 5;           // +5 🪙
+    updateUI();
+    addStat('intellect', 8);    // +8 интеллекта
+    addStat('mood', 3);         // +3 настроения
+    addXp(10);                  // +10 XP
+    AudioSys.coin();
+    heartBurst(headWorldPos(), 3);
+    happyHop();
+    advanceDaily('solve_hist'); // 📋 дело дня: 3 вопроса по истории России
+  } else {
+    histStreak = 0;
+    factEl.textContent = `❌ Не угадал. Правильный ответ: ${histCurrent.ans}. ${histCurrent.fact}`;
+    factEl.style.color = '#ff7675';
+    AudioSys.err();
+  }
+  updateHistStreak();
+  checkAchievements();
+  saveGame();
+  histTimer = setTimeout(renderHistQuiz, 2400); // следующий вопрос через 2.4 секунды
+}
+
 // ---------- Всплывающие меню ----------
 // вкладка окна «Кормить»: 'snack' — быстрый перекус, 'cook' — готовка рецептов
 let foodTab = 'snack';
@@ -6043,6 +6312,7 @@ function closeMenus() {
   $('#helpMenu').classList.add('hidden');
   closeDialogModal(false); // открытое окно prompt/confirm тоже закрывается (Escape, клик по фону)
   stopStoryAudio(); // озвучка сказок останавливается вместе с окном (внутри — speechSynthesis.cancel)
+  stopHistAudio();   // озвучка исторического урока — тоже
 }
 
 // ============================================================
@@ -7635,6 +7905,13 @@ const ACHIEVEMENTS = [
     goal: () => 3, cur: () => state.counters.honeyCollected,
     label: (c, g) => `Мёда собрано: ${Math.min(c, g)} / ${g}`,
   },
+  {
+    id: 'historian', icon: '🏛️', title: 'Юный историк', reward: 100,
+    desc: 'Изучи 3 урока по истории России и ответь правильно на 15 вопросов',
+    goal: () => 18,
+    cur: () => Math.min(state.readHistory.length, 3) + Math.min(state.counters.histSolved, 15),
+    label: (c, g) => `Уроки: ${Math.min(state.readHistory.length, 3)}/3 · Верные ответы: ${Math.min(state.counters.histSolved, 15)}/15`,
+  },
 ];
 
 // проверка после значимых действий: новые награды → монетки, сохранение, уведомление
@@ -7772,6 +8049,7 @@ const DAILY_TASKS = [
   { id: 'solve_eng',   cat: 1, icon: '🇬🇧', title: 'Выучи 3 английских слова', target: 3, reward: 15 },
   { id: 'solve_geo',   cat: 1, icon: '🌍', title: 'Ответь на 3 вопроса в Кругозоре', target: 3, reward: 15 },
   { id: 'read_story',  cat: 1, icon: '📖', title: 'Прочитай 1 сказку или рассказ', target: 1, reward: 20 },
+  { id: 'solve_hist',  cat: 1, icon: '🏛️', title: 'Ответь на 3 вопроса по истории России', target: 3, reward: 15 },
   // Категория 2 — Кухня, сад и хозяйство
   { id: 'cook_dish',   cat: 2, icon: '🍳', title: 'Приготовь 1 вкусное блюдо по рецепту на кухне', target: 1, reward: 25 },
   { id: 'buy_food',    cat: 2, icon: '🧺', title: 'Купи 2 продукта в продуктовой лавке', target: 2, reward: 12 },
@@ -10149,6 +10427,23 @@ function bindUI() {
       renderEnglish();
     });
   });
+  // «🏛️ История»: переключатель режимов «📖 Уроки по эпохам» / «🎯 Викторина»
+  document.querySelectorAll('#histModes .hist-mode').forEach(b => {
+    b.addEventListener('click', () => {
+      AudioSys.click();
+      if (histMode === b.dataset.hist) return;
+      histMode = b.dataset.hist;
+      stopHistAudio();
+      toast(histMode === 'lessons'
+        ? '📖 Уроки по эпохам: читай конспекты и изучай историю!'
+        : '🎯 Викторина: проверяй свои знания по истории России!');
+      renderHistory();
+    });
+  });
+  // «🏛️ История»: кнопки экрана изучения урока
+  $('#histBack').addEventListener('click', () => { AudioSys.click(); closeHistView(); });
+  $('#histSpeak').addEventListener('click', () => { AudioSys.click(); toggleHistAudio(); });
+  $('#histDone').addEventListener('click', () => { AudioSys.click(); finishHistLesson(); });
   // В Windows эмодзи-флаги не отображаются — в кнопке «Россия» рисуем SVG-флаг
   (function () {
     const ruBtn = document.querySelector('#geoCats .geo-cat[data-geo="russia"]');
