@@ -6033,6 +6033,9 @@ const HIST_ERAS = [
   { id: 'ancient_rus', label: '🛡️ Древняя Русь' },
   { id: 'moscow_tsardom', label: '🏰 Московское царство' },
   { id: 'russian_empire', label: '👑 Российская империя' },
+  { id: 'early_20c', label: '🚂 Начало XX века и СССР' },
+  { id: 'ww2_victory', label: '🎖️ Великая Отечественная война' },
+  { id: 'space_modern', label: '🚀 Космос и современность' },
 ];
 
 // отрисовать вкладку «🏛️ История» по текущему режиму
