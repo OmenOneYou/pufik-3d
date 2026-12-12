@@ -12,7 +12,8 @@ const FILES = [
   'geography.js',
   'english.js',
   'three.min.js',
-  'OrbitControls.js'
+  'OrbitControls.js',
+  'icon.png'
 ];
 
 const root = __dirname;

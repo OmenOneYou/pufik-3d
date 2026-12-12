@@ -36,6 +36,25 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Фирменная иконка Пуфика во всех размерах Android
+        run: |
+          # Заменяем стандартные иконки Capacitor на нашу icon.png (ImageMagick
+          # предустановлен на ubuntu-раннере): все плотности + адаптивный foreground.
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            dir="android/app/src/main/res/mipmap-${d%%:*}"
+            size="${d##*:}"
+            if [ -d "$dir" ]; then
+              convert icon.png -resize ${size}x${size} "$dir/ic_launcher.png"
+              convert icon.png -resize ${size}x${size} "$dir/ic_launcher_round.png"
+              echo "иконка ${size}x${size} -> $dir"
+            fi
+          done
+          # Адаптивные иконки Android 8+: foreground 432×432
+          mkdir -p android/app/src/main/res/drawable
+          convert icon.png -resize 432x432 android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
+          convert icon.png -resize 432x432 android/app/src/main/res/drawable/ic_launcher_foreground.png
+          echo "foreground 432x432 добавлен (mipmap-xxxhdpi + drawable)"
+
       - name: Полный экран и все ориентации экрана
         run: |
           python3 - <<'PY'
