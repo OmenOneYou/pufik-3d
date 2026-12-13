@@ -3,7 +3,7 @@
 Добрая бесплатная обучающая 3D-игра для детей и всей семьи!  
 A kind, free, educational 3D virtual pet game for kids and the whole family!
 
-🌐 **Играть онлайн в браузере / Play Online:** [https://github.io]([https://github.io](https://omenoneyou.github.io/pufik-3d/))  
+🌐 **Играть онлайн в браузере / Play Online:** [[https://github.io](https://omenoneyou.github.io/pufik-3d/)]  
 💬 **Сообщество игры в MAX:** [[Присоединиться к чату]([[https://max.ru)](https://max.ru/join/j0qGlNdowdPgSwhzwFUDMoqvltDtBEM0FyaZDKZdsAk)]
 ## 🇷🇺 О проекте
 
