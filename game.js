@@ -5525,6 +5525,12 @@ function renderEngBaby() {
   sayBtn.textContent = '🔊 Произнести';
   sayBtn.addEventListener('click', () => { if (!engTapOk()) return; AudioSys.click(); speakEn(word.en); });
   card.appendChild(sayBtn);
+  // клик по самой карточке тоже озвучивает слово — синхронно, внутри обработчика клика
+  card.addEventListener('click', (e) => {
+    if (e.target.closest('.eng-say')) return; // кнопку «🔊» уже обработал свой слушатель
+    if (!engTapOk()) return;
+    speakEn(word.en);
+  });
   const box = document.createElement('div');
   box.className = 'geo-opts eng-opts';
   for (const o of opts) {
@@ -5576,6 +5582,8 @@ function renderEngTranslate() {
   const card = document.createElement('div');
   card.className = 'eng-card';
   card.innerHTML = `<div class="eng-word">${word.en}</div>`;
+  // клик по самому английскому слову озвучивает его — синхронно, внутри обработчика клика
+  card.querySelector('.eng-word').addEventListener('click', () => { if (!engTapOk()) return; speakEn(word.en); });
   const sayBtn = document.createElement('button');
   sayBtn.className = 'eng-say';
   sayBtn.textContent = '🔊';
@@ -5704,9 +5712,9 @@ function engCheckBuild() {
   if (built === engCurrent.word.en) {
     engLock = true;
     if (ansBox) { ansBox.classList.add('ok'); ansBox.textContent = built + ' ✅'; }
-    // на Android speechSynthesis может быть не поддержан или занят —
-    // озвучка не должна блокировать проверку ответа
-    setTimeout(() => { if (state.sound) speakEn(engCurrent.word.en); }, 10);
+    // озвучка СИНХРОННО в цепочке клика по букве — без setTimeout,
+    // иначе браузер/WebView теряет жест пользователя и звук блокируется
+    speakEn(engCurrent.word.en);
     engReward(true);
     engTimer = setTimeout(renderEngSchool, 1800);
   } else {
@@ -8984,19 +8992,58 @@ function speak(text) {
   } catch (e) { /* синтеза нет — просто не озвучиваем */ }
 }
 
-// озвучить английское слово английским голосом (вкладка «🇬🇧 Английский»)
-function speakEn(word) {
+// озвучить английское слово английским голосом (вкладка «🇬🇧 Английский»).
+// Вызывать СИНХРОННО внутри обработчика клика — иначе браузер/Android WebView
+// теряет жест пользователя (user activation) и блокирует звук.
+let _engVoicesCache = null; // кэш списка голосов системы (Chrome отдаёт голоса асинхронно)
+try {
+  if ('speechSynthesis' in window) {
+    // одна подписка на загрузку голосов: кэшируем список при появлении движка
+    window.speechSynthesis.onvoiceschanged = () => {
+      _engVoicesCache = window.speechSynthesis.getVoices() || [];
+    };
+  }
+} catch (e) { /* синтеза нет — сработает резервный канал */ }
+
+// резервный канал: публичный TTS-поток по HTTPS (нужен интернет).
+// Без интернета тихо отзывается кликом, без ошибок в консоли.
+function engSpeakFallback(text) {
   try {
-    if (!('speechSynthesis' in window)) return;
+    const a = new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=' + encodeURIComponent(text));
+    a.play().catch(() => { AudioSys.click(); });
+  } catch (e) { AudioSys.click(); }
+}
+
+function speakEn(text) {
+  if (!state.sound) return;
+  try {
+    if (!('speechSynthesis' in window)) { engSpeakFallback(text); return; }
     window.speechSynthesis.cancel(); // не накладываемся на предыдущую фразу
-    const u = new SpeechSynthesisUtterance(word);
+    try { window.speechSynthesis.resume(); } catch (e) { /* Android: синтез мог быть «на паузе» */ }
+    const voices = window.speechSynthesis.getVoices() || _engVoicesCache || [];
+    if (voices.length) _engVoicesCache = voices;
+    // сначала preferred — американский, затем любой английский голос
+    const enVoice =
+      voices.find(v => (v.lang || '').toLowerCase().startsWith('en-us')) ||
+      voices.find(v => (v.lang || '').toLowerCase().startsWith('en')) || null;
+    const u = new SpeechSynthesisUtterance(text);
     u.lang = 'en-US';
-    u.rate = 0.85;
-    u.pitch = 1.1;
-    const en = window.speechSynthesis.getVoices().find(v => (v.lang || '').toLowerCase().startsWith('en'));
-    if (en) u.voice = en;
+    u.rate = 0.88;
+    if (enVoice) u.voice = enVoice;
+    // держим ссылку на фразу в глобальной переменной, иначе сборщик мусора
+    // Chrome/WebView может оборвать произношение на середине слова
+    window._currentUtterance = u;
+    u.onerror = (ev) => {
+      if (window._currentUtterance !== u) return; // старую фразу прервала новая — это норма
+      const err = ev && ev.error;
+      if (err === 'interrupted' || err === 'canceled') return;
+      engSpeakFallback(text);
+    };
+    if (voices.length && !enVoice) { engSpeakFallback(text); return; } // нет английского голосового пакета в системе
     window.speechSynthesis.speak(u);
-  } catch (e) { /* синтеза нет — просто не озвучиваем */ }
+  } catch (e) {
+    engSpeakFallback(text);
+  }
 }
 
 function shuffleArr(a) {
