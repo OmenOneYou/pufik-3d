@@ -4,7 +4,7 @@
 
 **Бесплатная развивающая 3D-игра для детей и всей семьи · Free educational 3D game for kids and the whole family · משחק לימודי תלת־ממדי חינמי לילדים ולכל המשפחה**
 
-[🇷🇺 Русский](#-пуфик-и-его-друзья-3d) · [🇬 English](#-pufik-and-friends-3d) · [🇮 עברית](#-פ)ופיק-וחברים-3d) · [🇪🇬 العربية](#-ب)وفيك-وأصدقاؤه-3d)
+[🇷🇺 Русский](#-пуфик-и-его-друзья-3d) · [🇬 English](#-pufik-and-friends-3d) · [🇮 עברית](#-פופיק-וחברים-3d) · [🇪🇬 العربية](#-بوفيك-وأصدقاؤه-3d)
 
 🌐 **Играть онлайн / Play Online / שחקו אונליין:** <https://omenoneyou.github.io/pufik-3d/> · 💬 **Сообщество / Community / קהילה:** <https://max.ru/join/j0qGlNdowdPgSwhzwFUDMoqvltDtBEM0FyaZDKZdsAk>
 
