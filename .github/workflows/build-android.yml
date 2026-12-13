@@ -36,6 +36,27 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Локализованное имя приложения для ярлыка (EN/HE)
+        run: |
+          python3 - <<'PY'
+          import os
+          res = 'android/app/src/main/res'
+          names = {
+              'values-en': 'Pufik &amp; Friends 3D',
+              'values-iw': 'פופיק וחברים 3D',
+              'values-he': 'פופיק וחברים 3D',
+          }
+          for folder, name in names.items():
+              d = os.path.join(res, folder)
+              os.makedirs(d, exist_ok=True)
+              xml = ('<?xml version="1.0" encoding="utf-8"?>\n'
+                     '<resources>\n'
+                     '    <string name="app_name">%s</string>\n'
+                     '</resources>\n') % name
+              open(os.path.join(d, 'strings.xml'), 'w', encoding='utf-8').write(xml)
+              print('создан %s/strings.xml -> %s' % (folder, name))
+          PY
+
       - name: Фирменная иконка Пуфика во всех размерах Android (Pillow)
         run: |
           python3 -m pip install --quiet Pillow

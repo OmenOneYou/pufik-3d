@@ -1,48 +1,179 @@
-# 🐾 Пуфик и его друзья 3D / Pufik and Friends 3D
+<div align="center">
 
-Добрая бесплатная обучающая 3D-игра для детей и всей семьи!  
-A kind, free, educational 3D virtual pet game for kids and the whole family!
+# 🐹 Пуфик и его друзья 3D · Pufik and Friends 3D · פופיק וחברים 3D
 
-🌐 **Играть онлайн в браузере / Play Online:** [[https://github.io](https://omenoneyou.github.io/pufik-3d/)]  
-💬 **Сообщество игры в MAX:** [[Присоединиться к чату]([[https://max.ru)](https://max.ru/join/j0qGlNdowdPgSwhzwFUDMoqvltDtBEM0FyaZDKZdsAk)]
-## 🇷🇺 О проекте
+**Бесплатная развивающая 3D-игра для детей и всей семьи · Free educational 3D game for kids and the whole family · משחק לימודי תלת־ממדי חינמי לילדים ולכל המשפחה**
 
-**«Пуфик и его друзья 3D»** — это уютный 3D-симулятор заботы о виртуальном питомце и развивающий центр для дошкольников и школьников (1–5 класс). Игра работает полностью офлайн, не содержит рекламы, трекеров и встроенных покупок.
+[🇷🇺 Русский](#-пуфик-и-его-друзья-3d) · [🇬🇧 English](#-pufik-and-friends-3d) · [🇮 עברית](#-פופיק-וחברים-3d)
 
-### ✨ Возможности игры:
-* **5 уникальных 3D-героев:** Кот Пуфик 🐱, Пёсик Дружок 🐶, Пришелец Звёздик 👽, Пчёлка Жужа 🐝 и Зайка Попрыгайка 🐰 — с большим гардеробом костюмов, головных уборов, очков и доспехов.
-* **Уютный дом и аквариум:** смена дня и ночи, интерактивный телевизор с мультфильмами и аквариум с рыбками и улитками.
-* **Парк и своё хозяйство:** рыбалка на пруду, огород на 6 культур, фруктовый сад с 6 видами деревьев и пасека со сбором цветочного мёда.
-* **Кухня и 14 рецептов:** кладовая ингредиентов, продуктовая лавка и приготовление блюд (уха, супы, салаты, пироги и смузи).
-* **6 весёлых мини-игр:** мячик, охота на мышку и птичку, мыльные пузыри, ловля бабочек сачком и прятки предметов в комнате.
-* **Развивающий центр (для малышей и школьников):**
-  * Азбука с голосовой озвучкой и анаграммы слов;
-  * Раскраска и математическая раскраска по примерам;
-  * Пазлы (`2×2` и `3×3`), пианино, «Мемори» и 3D-кубики;
-  * 20 уровней математики (от счёта до 10 до дробей, процентов и уравнений);
-  * Библиотека из 40 народных сказок, рассказов, былин, басен и стихов (общественное достояние) с голосовой озвучкой;
-  * «Кругозор» (География России, Столицы мира, Флаги стран, Животные и Космос);
-  * История России от Древней Руси до наших дней (уроки по эпохам и викторина);
-  * Тренажёр английского языка с произношением слов.
-* **Достижения и дела на день:** 16 наград и ежедневные задания с переносом прогресса в файл (`pufik_save.json`).
+🌐 **Играть онлайн / Play Online / שחקו אונליין:** <https://omenoneyou.github.io/pufik-3d/> · 💬 **Сообщество / Community / קהילה:** <https://max.ru/join/j0qGlNdowdPgSwhzwFUDMoqvltDtBEM0FyaZDKZdsAk>
 
-### ▶️ Запуск на ПК (Windows)
-1. Скачайте файлы репозитория (`Code → Download ZIP`) и распакуйте архив.
-2. Запустите файл **`Запустить_игру.bat`** двойным кликом.
-
-### 📱 Сборка для Android (`.apk`)
-Проект настроен на автоматическую сборку `.apk` через **Capacitor 6** и **GitHub Actions** (`.github/workflows/build-android.yml`).
-
-### 💖 Поддержать развитие игры
-Игра распространяется бесплатно на радость детям. Если проект понравился вам и вашим детям, поддержать выход новых обновлений можно через [Сбербанк Онлайн](https://sbrf.ru).
+</div>
 
 ---
 
-## 🇬🇧 About the Project
+## 🇷🇺 Пуфик и его друзья 3D
 
-**Pufik and Friends 3D** is an interactive 3D virtual pet and educational game built with Three.js and Capacitor. Designed for kids and families, it works 100% offline with zero ads, zero tracking, and zero in-app purchases.
+**«Пуфик и его друзья 3D»** — бесплатная развивающая 3D-игра для детей и всей семьи. Игра работает **на 100% офлайн**: интернет не нужен вообще. **Без рекламы, без встроенных покупок и без сбора данных** — весь прогресс хранится только на устройстве игрока. Заведите питомца, играйте и учитесь вместе с ним каждый день!
 
-* **5 Playable 3D Characters** with customizable outfits, hats, glasses, and armor.
-* **Home & Park Activities:** aquarium care, fishing, vegetable garden (6 crops), fruit orchard (6 trees), beekeeping/honey harvesting, and cooking (14 recipes).
-* **6 Interactive 3D & Arcade Mini-Games.**
-* **Educational Hub:** Alphabet & word puzzles, coloring & math coloring, jigsaw puzzles, piano, memory game, 20 math levels, 40 public-domain stories & poems with TTS voiceover, Geography & Flags, Russian History, and English vocabulary trainer.
+### 🎭 5 уникальных 3D-героев с гардеробом
+
+- **🐱 Кот Пуфик** — главный герой: любопытный и добрый котёнок, живущий в уютном доме;
+- **🐶 Пёсик Дружок** — самый верный друг, который никогда не подведёт;
+- **👽 Пришелец Звёздик** — улыбчивый маленький гость с далёкой звезды;
+- **🐝 Пчёлка Жужа** — крошечная трудяга, которая вечно напевает песенки;
+- **🐰 Зайка Попрыгайка** — самая резвая прыгунья во всём парке.
+
+У каждого героя свой гардероб с костюмами, головными уборами, очками и доспехами, а **весь прогресс полностью сохраняется**: монетки, покупки и достижения остаются с вами.
+
+### 🏡 Уютный 3D-дом и парк
+
+- **🐠 Аквариум** с рыбками и улитками;
+- **📺 ТВ** с мультфильмами;
+- **🌗 Смена дня и ночи** — мир живёт в реальном времени;
+- **🎣 Рыбалка** в пруду;
+- **🥕 Огород** — 6 культур (морковь, клубника, помидор, подсолнечник, арбуз и кабачок);
+- **🌳 Фруктовый сад** — 6 деревьев с урожаем;
+- **🍯 Пасека** со сбором цветочного мёда;
+- **🍳 Кухня** — 14 рецептов (уха, супы, салаты, пироги и смузи) и продуктовая лавка.
+
+### 🎮 6 весёлых мини-игр
+
+Мяч, мышка, птичка, мыльные пузыри, ловля бабочек сачком и прятки предметов в комнате — веселье для каждого дня!
+
+### 📚 Развивающий центр (для малышей и 1–5 классов)
+
+- **🔤 Азбука** с голосовой озвучкой и анаграммы слов;
+- **🎨 Раскраска** и математическая раскраска по примерам;
+- **🧩 Пазлы** 2×2 и 3×3;
+- **🎹 Пианино**, **🃏 мемори** и **🧊 3D-кубики**;
+- **➕ 20 уровней математики** — от счёта до 10 до дробей, процентов и уравнений;
+- **📖 Библиотека из 40 сказок, былин, басен и стихов** (общественное достояние) с голосовой озвучкой. Все произведения сохранены на **оригинальном русском языке**, чтобы не потерять художественный смысл, рифму и мелодику;
+- **🌍 Кругозор**: География России, Столицы мира, Флаги стран, Животные и Космос;
+- **🏛️ История России** от Древней Руси до наших дней — уроки по эпохам и викторины;
+- **🇬 Английский** — тренажёр слов и произношения.
+
+### 🏆 Достижения, задания и перенос сохранения
+
+**17 достижений**, ежедневные задания и **перенос сохранения** между ПК и Android — файл `pufik_save.json` всегда с вами!
+
+### 🔗 Ссылки
+
+- 🌐 **Играть онлайн в браузере:** <https://omenoneyou.github.io/pufik-3d/>
+- 💬 **Сообщество игры в MAX:** <https://max.ru/join/j0qGlNdowdPgSwhzwFUDMoqvltDtBEM0FyaZDKZdsAk>
+- 🔒 **Политика конфиденциальности:** [privacy.html](privacy.html)
+- 💻 **Запуск на ПК:** скачайте репозиторий (`Code → Download ZIP`), распакуйте и запустите `Запустить_игру.bat` (или откройте `index.html` в браузере);
+- 📱 **Android (.apk):** автоматически собирается через Capacitor 6 и GitHub Actions (`.github/workflows/build-android.yml`);
+- 💚 **Добровольная поддержка проекта** в Сбербанк Онлайн: <https://messenger.sbrf.ru/sl/7VEEhaYwEijKY3kLP>
+
+---
+
+## 🇬🇧 Pufik and Friends 3D
+
+**Pufik and Friends 3D** is a free educational 3D game for kids and the whole family. It works **100% offline**: no internet is needed at all. **No ads, no in-app purchases and no data collection** — all progress is stored only on the player's device. Adopt a pet, play and learn together every day!
+
+### 🎭 5 unique 3D heroes with a wardrobe
+
+- **🐱 Pufik the cat** — the main hero: a curious and kind kitten living in a cozy house;
+- **🐶 Druzhok the dog** — the most loyal friend who will never let you down;
+- **👽 Zvyozdik the alien** — a smiling little guest from a far-away star;
+- **🐝 Zhuzha the bee** — a tiny hard worker who is always humming songs;
+- **🐰 Poprygaika the bunny** — the bounciest jumper in the whole park.
+
+Every hero has their own wardrobe with costumes, hats, glasses and armour, and **all progress is fully saved**: coins, purchases and achievements stay with you.
+
+### 🏡 Cozy 3D house and park
+
+- **🐠 Aquarium** with fish and snails;
+- **📺 TV** with cartoons;
+- **🌗 Day and night cycle** — the world lives in real time;
+- **🎣 Fishing** in the pond;
+- **🥕 Vegetable garden** — 6 crops (carrot, strawberry, tomato, sunflower, watermelon and zucchini);
+- **🌳 Fruit orchard** — 6 fruit trees;
+- **🍯 Apiary** with flower honey collecting;
+- **🍳 Kitchen** — 14 recipes (fish soup, soups, salads, pies and smoothies) and a grocery shop.
+
+### 🎮 6 fun mini-games
+
+Ball, mouse, bird, soap bubbles, butterfly catching with a net and hide-and-seek with objects in the room — fun for every day!
+
+### 📚 Learning center (for toddlers and grades 1–5)
+
+- **🔤 Alphabet** with voiceover and word anagrams;
+- **🎨 Coloring** and math coloring by examples;
+- **🧩 Puzzles** 2×2 and 3×3;
+- **🎹 Piano**, **🃏 memory** and **🧊 3D cubes**;
+- **➕ 20 levels of math** — from counting to 10 to fractions, percentages and equations;
+- **📖 Library of 40 fairy tales, epics, fables and poems** (public domain) with voice narration. All works are kept in their **original Russian** to preserve the artistic meaning, rhyme and melody;
+- **🌍 World knowledge**: Geography of Russia, Capitals of the world, Flags of the countries, Animals and Space;
+- **🏛️ History of Russia** from Ancient Rus to our days — lessons by eras and quizzes;
+- **🇬🇧 English** — a trainer for words and pronunciation.
+
+### 🏆 Achievements, quests and save transfer
+
+**17 achievements**, daily quests and **save transfer** between PC and Android — the `pufik_save.json` file is always with you!
+
+### 🔗 Links
+
+- 🌐 **Play online in the browser:** <https://omenoneyou.github.io/pufik-3d/>
+- 💬 **Game community on MAX:** <https://max.ru/join/j0qGlNdowdPgSwhzwFUDMoqvltDtBEM0FyaZDKZdsAk>
+- 🔒 **Privacy policy:** [privacy.html](privacy.html)
+- 💻 **Run on PC:** download the repository (`Code → Download ZIP`), unpack and launch `Запустить_игру.bat` (or open `index.html` in a browser);
+- 📱 **Android (.apk):** built automatically via Capacitor 6 and GitHub Actions (`.github/workflows/build-android.yml`);
+- 💚 **Voluntary support of the project** via Sberbank Online: <https://messenger.sbrf.ru/sl/7VEEhaYwEijKY3kLP>
+
+---
+
+## 🇮🇱 פופיק וחברים 3D
+
+**פופיק וחברים 3D** הוא משחק לימודי תלת־ממדי חינמי לילדים ולכל המשפחה. המשחק פועל **ב־100% ללא אינטרנט**: אין צורך בכלל בחיבור לרשת. **אין פרסומות, אין רכישות בתוך האפליקציה ואין איסוף מידע** — כל ההתקדמות נשמרת רק במכשיר של השחקן. אימצו חיית מחמד, שחקו ולמדו יחד כל יום!
+
+### 🎭 5 גיבורי 3D ייחודיים עם ארון בגדים
+
+- **🐱 החתול פופיק** — הגיבור הראשי: חתול סקרן ונעים שחי בבית חמים;
+- **🐶 הכלב דריז'וק** — החבר הכי נאמן שתמיד איתכם;
+- **👽 החיץ' כוכביק** — אורח קטן ומחייך מכוכב רחוק;
+- **🐝 הדבורה דז'וז'ה** — פועלה קטנה שתמיד שרה שירים;
+- **🐰 הארנבית מקפצקופץ** — הקופצנית הזריזה ביותר בכל הפארק.
+
+לכל גיבור יש ארון בגדים עם תלבושות, כובעים, משקפיים ושריונות משלו, ו**כל ההתקדמות נשמרת במלואה**: מטבעות, רכישות והישגים נשארים איתכם.
+
+### 🏡 בית ופארק תלת־ממדיים נעימים
+
+- **🐠 אקווריום** עם דגים ושמדונים;
+- **📺 טלוויזיה** עם סרטים מצוירים;
+- **🌗 מחזור יום ולילה** — העולם חי בזמן אמת;
+- **🎣 דיג** בבריכה;
+- **🥕 גינת ירק** — 6 יבולים (גזר, תות, עגבנייה, חמנייה, אבטיח וקישוא);
+- **🌳 מטע פירות** — 6 עצי פרי;
+- **🍯 כוורת** עם איסוף דבש צמחים;
+- **🍳 מטבח** — 14 מתכונים (מרק דגים, מרקים, סלטים, פאי ו-smoothies) וחנות מצרכים.
+
+### 🎮 6 משחקי מיני כיפיים
+
+כדור, עכבר, ציפור, בועות סבון, לכידת פרפרים ברשת ומשחק המציאות של חפצים בחדר — כיף לכל יום!
+
+### 📚 מרכז לימודים (לטודדים ולאפסונים 1–5)
+
+- **🔤 אל"ף־בי"ת** עם הקראה קולית ואנגרמות מילים;
+- **🎨 צביעה** וצביעה מתמטית לפי דוגמאות;
+- **🧩 פאזלים** 2×2 ו־3×3;
+- **🎹 פסנתר**, **🃏 משחקי זיכרון** ו**🧊 קוביות תלת־ממדיות**;
+- **➕ 20 שלבים של מתמטיקה** — ממנייה עד 10 ועד שברים, אחוזים ומשוואות;
+- **📖 ספרייה של 40 סיפורים, אגדות, משלים ושירים** (נחלת הכלל) עם הקראה קולית. כל היצירות נשמרות **ברוסית המקורית** כדי לשמר את המשמעות האמנותית, החריזה והמלודיה;
+- **🌍 ידע כללי**: גאוגרפיה של רוסיה, בירות העולם, דגלי מדינות, חיות והיקום;
+- **🏛️ היסטוריה של רוסיה** מרוס העתיקה ועד ימינו — שיעורים לפי תקופות וחידות;
+- **🇬🇧 אנגלית** — מאמן מילים והגיה.
+
+### 🏆 הישגים, משימות והעברת השמירה
+
+**17 הישגים**, משימות יומיות ו**העברת שמירה** בין מחשב לאנדרואיד — הקובץ `pufik_save.json` תמיד איתכם!
+
+### 🔗 קישורים
+
+- 🌐 **שחקו אונליין בדפדפן:** <https://omenoneyou.github.io/pufik-3d/>
+- 💬 **קהילת המשחק ב־MAX:** <https://max.ru/join/j0qGlNdowdPgSwhzwFUDMoqvltDtBEM0FyaZDKZdsAk>
+- 🔒 **מדיניות פרטיות:** [privacy.html](privacy.html)
+- 💻 **הפעלה על מחשב:** הורידו את המאגר (`Code → Download ZIP`), פתחו והריצו את `Запустить_игру.bat` (או פתחו את `index.html` בדפדפן);
+- 📱 **אנדרואיד (.apk):** נבנה אוטומטית באמצעות Capacitor 6 ו־GitHub Actions (`.github/workflows/build-android.yml`);
+- 💚 **תמיכה וולונטרית בפרויקט** דרך Sberbank Online: <https://messenger.sbrf.ru/sl/7VEEhaYwEijKY3kLP>
